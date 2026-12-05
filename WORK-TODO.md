@@ -640,7 +640,6 @@ work behind an owner's name, which is the opposite of the point.
 
 **P2 — real gaps, no risk to the running process** (14)
 
-- **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#85** — [The secretary's morning briefing deliberates silently for 15 minutes and is refused by the model's safeguards](#85-the-secretarys-morning-briefing-deliberates-silently-for-15-minutes-and-is-refused-by-the-models-safeguards)
 - **#78** — [SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one](#78-sqtools-alerts-reach-the-secretary-but-the-owner-cannot-acknowledge-silence-or-be-nagged-about-one)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
@@ -654,6 +653,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#57** — [Before the bridge is given a private-repo credential — the constraints, not the plan](#57-before-the-bridge-is-given-a-private-repo-credential--the-constraints-not-the-plan)
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
+- **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 
 **P3 — nice to have / uncertain ROI** (5)
 
@@ -1924,6 +1924,29 @@ owned by B29, which edits them for other reasons), `lib/task-parser.js` and
 `lib/task-decomposer.js` (Wave 4, waiting as stated in its table), and `bridge-agent.js` (its
 own exclusion).
 
+**B38 (2026-11-25), under the owner's code rule of 2026-11-25** (no mixed concerns, no
+duplication; 300 lines is a tripwire, not a cap). Split, each part tested on its own in
+`tests/notify-rate-drain-parts.test.js`, each hub re-exporting every old name as the same
+object (`tests/helpers/module-splits-table.js`), and their three `lib/validate-exceptions.json`
+entries removed because all three are now under the limit:
+- `lib/notify-owner.js` (450 -> 56): routing and state in `lib/notify-owner-core.js`; task
+  notices, ACTION REQUIRED and rate-limit notices each in a `lib/notify-owner-*.js` spoke. The
+  two copies of the 3500-character middle cut are one helper, `truncateMiddle`.
+- `lib/email-rate-limiter.js` (396 -> 114): B28's duplication finding fixed rather than
+  recorded. The three check-the-bucket copies are one `checkBucket` over a `BUCKETS` table in
+  `lib/email-rate-window.js` (only the email bucket starts the cooldown, as before); the
+  suppressed tally and its summary are `lib/email-rate-suppressed.js`.
+- `lib/update-drain.js` (372 -> 117): the hub keeps the drain-one reasoning and
+  `clearIfStale`; the marker file is `lib/update-drain-marker.js` and every message
+  (including the two orphaned-marker verdicts that were inline) is `lib/update-drain-messages.js`.
+
+**Not split: `lib/task-queue.js` (585).** Read in full for B38. What is left after B28 is one
+concern, the writers of one state machine. The one duplication left, `complete`/`fail`/
+`interrupt` each writing `task.status = STATUS.X` beside `normalizeDelivery()`, is what
+`tests/task-queue-delivery-invariant.test.js` reads: a shared helper taking the status as a
+variable would hide every terminal write from that guard, which is a guard loosened in
+silence. Kept, reason unchanged in `lib/validate-exceptions.json`.
+
 `lib/integrations/email-categorizer.js`, `lib/code-review-pipeline.js`,
 `lib/bulletin-board.js`, `lib/integrations/email-sanitizer.js`, `lib/slack-client.js`,
 `lib/notify-owner.js`, `lib/email-rate-limiter.js`, `lib/update-drain.js` and
@@ -1999,8 +2022,8 @@ Functions over 300 lines at `1d70fe8` (measured with @babel/parser): `processTas
   steps in order, each step a spoke module; the lock/queue writes and the ops notices become one
   middleware step around the run instead of five inline best-effort blocks. The order the
   source-reading suites pin is kept, and those suites move to the spokes.
-Both wait for the secretary-briefing branch, which also edits `bridge-agent.js`, and run one after
-the other.
+Both waited for the secretary-briefing branch, which also edited `bridge-agent.js`, and ran one
+after the other (both done, below).
 
 **B35, 2026-11-25 — `processConversation`'s built-ins are spokes.** The ten phrase-matched
 built-ins moved to `lib/conversation-builtins.js`: one spoke per command and `answerBuiltin`, the
@@ -2012,6 +2035,25 @@ moving them would change where staff, bulletin, standup and approval commands an
 behaviour decision, left to the owner. `processConversation` is now under 300 lines; the
 function-size declaration for it is removed, leaving `processTask` (B36). Tests:
 `tests/conversation-builtins.test.js`.
+
+**B36, 2026-11-25 — `processTask` is a hub over seven spokes.** The 957-line function is now a
+~95-line hub in `bridge-agent.js` that reads as its steps: may it start, where it runs, what it
+is told, the run, verify and deliver, the follow-ups, clean up. The steps are
+`lib/task-state-gate.js` (the middleware: start check, lock, `running` row, the ONE terminal
+queue write and the lock release), `lib/task-workspace.js` (temp dir or clone and install, made
+and removed in one module), `lib/task-prompt.js`, `lib/task-llm-run.js`, `lib/task-outcome.js`
+(each ending posts first, then writes its row), `lib/task-followups.js` and
+`lib/task-memory-record.js`. Duplication removed: the three terminal queue writes (one `endTask`),
+five memory try/catch blocks (one guard), the `'npm test'` default (validateOutput already owns
+it), the second `resolveLlmProvider` call, and the readers of COMMANDMENTS.md and the skill file.
+Behaviour is unchanged; every source-reading suite (delivery signal, lifecycle, lock refusal,
+identity, divergence, undelivered work, scratch cwd, deadline warning, result delivery, scope)
+now reads the spoke that holds its step through `tests/helpers/task-path-sources.js`, and
+`tests/task-hub.test.js` tests each spoke on its own. No function in the repository is over 300
+lines now; `tests/function-size.test.js` declares none. Found and left as it was: the pipeline's
+"already implemented" path (`reportAlreadyDone`) returns without a terminal queue row, so the row
+would stay `running`; it cannot fire today because `alreadyDoneEvidence` is never set
+(`lib/code-review-pipeline.js`).
 
 **Priority:** P2 | **Effort:** High, incremental | **Status:** open
 
