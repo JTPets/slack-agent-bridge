@@ -109,9 +109,10 @@ describe('a split', () => {
         const run = makeRun();
         const out = await splitIntoSubtasks(run, deps({ decomposed: true, reason: 'four parts', subtasks: subtasks(4) }));
 
-        expect(out.queued).toHaveLength(4);
+        // Four subtasks plus the integration coordinator (owner, 2026-12-06).
+        expect(out.queued).toHaveLength(5);
         const pending = approvalQueue.getPendingTasks();
-        expect(pending).toHaveLength(4);
+        expect(pending).toHaveLength(5);
         for (const p of pending) {
             expect(p.source).toBe('decomposer');
             expect(p.targetChannel).toBe('C0FIXBRIDGE');
@@ -120,7 +121,9 @@ describe('a split', () => {
         }
         expect(posts).toHaveLength(1);
         expect(posts[0].thread_ts).toBe('1700000000.000100');
-        expect(posts[0].text).toContain('Split into 4 subtask(s)');
+        expect(posts[0].text).toContain('Split into 5 subtask(s)');
+        expect(posts[0].text).toContain('5. ');
+        expect(posts[0].text).toContain('(after 1, 2, 3, 4)');
         expect(posts[0].text).toContain('(after 1)');
         expect(ends).toEqual([expect.objectContaining({
             write: 'complete', queueId: 'q-1', delivery: expect.objectContaining({ delivered: true }),
@@ -141,16 +144,51 @@ describe('a split', () => {
 
     test(`at most ${MAX_SUBTASKS} are queued and the rest are named`, async () => {
         await splitIntoSubtasks(makeRun(), deps({ decomposed: true, subtasks: subtasks(MAX_SUBTASKS + 3) }));
+        // 24 subtasks and the integration coordinator.
         expect(approvalQueue.getPendingTasks()).toHaveLength(MAX_SUBTASKS);
-        expect(posts[0].text).toContain('3 more were proposed and not queued');
+        expect(posts[0].text).toContain('4 more were proposed and not queued');
     });
 
     test('a subtask the parser refuses is not queued and is named', async () => {
         const list = subtasks(3);
         list[1].repo = 'not a repo; rm -rf';
         await splitIntoSubtasks(makeRun(), deps({ decomposed: true, subtasks: list }));
-        expect(approvalQueue.getPendingTasks()).toHaveLength(2);
+        const pending = approvalQueue.getPendingTasks();
+        expect(pending).toHaveLength(3);
         expect(posts[0].text).toContain('Not queued: 2.');
+        // The integration coordinator merges only the branches that were queued.
+        const integration = pending.find(p => /Integrate the/.test(p.taskMessage));
+        expect(integration.taskMessage).toContain('split/1700000000-000100/1, split/1700000000-000100/3.');
+        expect(integration.taskMessage).not.toContain('split/1700000000-000100/2,');
+    });
+
+});
+
+describe('the integration coordinator (owner, 2026-12-06)', () => {
+    test('each repo subtask delivers on its own branch; the last subtask merges them into one final branch', async () => {
+        await splitIntoSubtasks(makeRun(), deps({ decomposed: true, subtasks: subtasks(3) }));
+        const pending = approvalQueue.getPendingTasks();
+        expect(pending).toHaveLength(4);
+        const messages = pending.map(p => p.taskMessage);
+        for (let n = 1; n <= 3; n++) {
+            expect(messages[n - 1]).toContain(`NEW branch named split/1700000000-000100/${n}`);
+        }
+        const last = parseTask(messages[3]);
+        expect(last.errors).toEqual([]);
+        expect(last.repo).toBe('jtpets/slack-agent-bridge');
+        expect(last.instructions).toContain('integration coordinator');
+        expect(last.instructions).toContain('git checkout -b split/1700000000-000100/final origin/main');
+        expect(last.instructions).toContain('Never merge into main');
+        expect(last.instructions).toContain('split/1700000000-000100/1, split/1700000000-000100/2, split/1700000000-000100/3.');
+    });
+
+    test('a task with no repo gets no branches and no integration subtask', async () => {
+        const text = `TASK: Plan the week\nINSTRUCTIONS: ${COMPLEX}`;
+        const list = subtasks(3).map(st => ({ ...st, repo: null }));
+        await splitIntoSubtasks(makeRun({ task: parseTask(text) }), deps({ decomposed: true, subtasks: list }));
+        const pending = approvalQueue.getPendingTasks();
+        expect(pending).toHaveLength(3);
+        expect(pending.map(p => p.taskMessage).join('\n')).not.toMatch(/split\/|Integrate the/);
     });
 });
 
