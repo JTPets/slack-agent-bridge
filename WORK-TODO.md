@@ -2466,6 +2466,23 @@ db". **Proposal, nothing built:**
     PROPOSES a memory into the approval queue, never writes it. `ASK: memory [topic]` lists the
     current facts, by topic. The record shape is the design doc's `event`/`rule` record, so the
     store can move into a database later without changing what agents see.
+- **Capture without note-taking** (owner, 2026-12-06: "i am not a good note taker"; "suggestion
+  saves for sure!"). DECIDED: agents SUGGEST saves. When a conversation or task states a durable
+  fact (a vendor contact, changed hours, a decision), the agent's reply carries a suggested memory
+  with **Save** / **Skip** buttons (Socket Mode, like the SqTools alert buttons, #78); Save writes
+  it, Skip records nothing. Also asked for, from a phone: `remember: <fact>` typed in any bot
+  channel, and an email the owner sends or forwards to himself with "Remember" in the subject,
+  read by the existing inbox check (sender must be the owner; the body is untrusted text and
+  still goes through Save/Skip). Pull: `ASK: memory [topic]`, and the agents' own lookups.
+- **Attachments** (owner asked whether documents and pictures can be kept). A Markdown vault holds
+  any file next to the notes and Obsidian shows images and PDFs inline. A Slack file or email
+  attachment the owner saves goes into the topic's `attachments/` folder with a note line linking
+  it. What agents are GIVEN stays text: the note line (and, for a document, extracted text, capped),
+  never the raw file. Slack files need the `files:read` scope, which the bot does not hold today
+  (an owner step on the Slack app).
+- **Format:** the owner is choosing between a Markdown vault he can open in Obsidian (free for
+  business use) and machine-only JSON files; the index, word index and dedup rules are the same
+  under either.
 - `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
 **Priority:** P3 | **Effort:** M | **Status:** proposed 2026-12-06; awaiting the owner's choice
 
