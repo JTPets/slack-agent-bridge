@@ -33,6 +33,15 @@ describe('formatDeadlineWarning', () => {
     });
 });
 
+test('WORK-TODO #90: the warning says what the kill is reported as, the same as the result', () => {
+    const text = formatDeadlineWarning({ description: 'x', elapsedMs: 240000, remainingMs: 60000, timeoutMs: 300000 });
+    expect(text).toMatch(/reported as failed \(stopped at its deadline\)/);
+    expect(text).not.toMatch(/interrupted/);
+    const { deadlineStopError } = require('../lib/llm-errors');
+    expect(deadlineStopError({ timeout: 300000, capped: true, code: 143, signal: null }).message)
+        .toMatch(/^Stopped at its 300s deadline/);
+});
+
 describe('processTask passes the warning to the LLM call', () => {
     // LOGIC CHANGE 2026-11-25 (WORK-TODO #10, B36): the task's model run is
     // lib/task-llm-run.js runTaskLlm, and TASK_TIMEOUT reaches it as deps.taskTimeout.

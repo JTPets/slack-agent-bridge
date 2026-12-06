@@ -19,9 +19,9 @@ production: false
 llm_provider: claude
 schedule: null
 watches: null
-watercooler:
-  cron: "0 17 * * 5"
-  enabled: true
+schedules:
+  watercooler-kickoff: "30 8 * * 1"
+  watercooler-retro: "0 17 * * 5"
 ---
 
 # Bridge Agent

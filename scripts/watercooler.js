@@ -20,12 +20,11 @@ require('dotenv').config();
  *
  * If no type is specified, auto-detects based on day (Monday=kickoff, Friday=retro).
  *
- * Cron schedules:
- *   30 8 * * 1 cd <repo> && set -a && source .env && set +a && node scripts/watercooler.js kickoff
- *   0 17 * * 5 cd <repo> && set -a && source .env && set +a && node scripts/watercooler.js retro
- *
- * <repo> is the repo path as the cron host sees it. The Raspberry Pi path
- * (/home/jtpets/jt-agent) is dead; the bridge now runs in the `jt-agent` container.
+ * Scheduling: since 2026-12-06 (WORK-TODO #92) the bridge runs both standups itself, as
+ * the deterministic tasks watercooler-kickoff (Mon 08:30) and watercooler-retro (Fri 17:00)
+ * declared in agents/bridge/agent.md `schedules:`. Do NOT also add host cron lines for this
+ * script, or each standup runs twice. The old cron host (the Raspberry Pi) is dead. This
+ * script remains for a manual run outside the bridge.
  *
  * Required env vars:
  *   SLACK_BOT_TOKEN     xoxb- token

@@ -144,8 +144,11 @@ describe('a no-tools run has a capped deadline', () => {
 
         test('the secretary is killed at the cap although the caller allowed a minute', async () => {
             const started = Date.now();
-            const result = await runClaudeAdapter('p', { claudeBin: hangs, cwd: dir, timeout: 60000, agentRecord: SECRETARY });
-            expect(result).toMatchObject({ interrupted: true, signal: 'SIGTERM' });
+            // Since 2026-12-06 (#90) a deadline kill rejects as a named deadline stop.
+            const err = await runClaudeAdapter('p', { claudeBin: hangs, cwd: dir, timeout: 60000, agentRecord: SECRETARY })
+                .then(() => null, (e) => e);
+            expect(err).toMatchObject({ deadline: true, signal: 'SIGTERM' });
+            expect(err.message).toMatch(/deadline \(NO_TOOLS_TIMEOUT_MS, a run with no tools\)/);
             expect(Date.now() - started).toBeLessThan(1400);
         });
 

@@ -272,8 +272,9 @@ describe('agent-scheduler', () => {
         it('should skip agents without schedules', () => {
             const result = startScheduler(mockSlack);
 
-            // Bridge agent has schedule: null, should not be in list
-            expect(result.agents).not.toContain('bridge');
+            // code-bridge is active with schedule: null and no `schedules:`.
+            // LOGIC CHANGE 2026-12-06 (#92): bridge now declares the two standups.
+            expect(result.agents).not.toContain('code-bridge');
         });
 
         it('should skip agents without channels', () => {
@@ -316,11 +317,20 @@ describe('agent-scheduler', () => {
         it('should post task message to Slack when job fires', async () => {
             startScheduler(mockSlack);
 
-            const jobs = cron._getMockJobs();
-            if (jobs.length > 0) {
-                await jobs[0].callback();
-                expect(mockSlack.chat.postMessage).toHaveBeenCalled();
-            }
+            // A template task (the secretary's briefing), not a deterministic one.
+            const job = cron._getMockJobs().find(j => j.cronExpr === '0 7 * * *');
+            expect(job).toBeDefined();
+            await job.callback();
+            expect(mockSlack.chat.postMessage).toHaveBeenCalled();
+        });
+
+        // WORK-TODO #92: the standups were started by Pi cron, which died.
+        it('registers both standups from the bridge agent\'s `schedules:` map', () => {
+            const result = startScheduler(mockSlack);
+            const crons = cron._getMockJobs().map(j => j.cronExpr);
+            expect(result.agents).toContain('bridge');
+            expect(crons).toEqual(expect.arrayContaining(['30 8 * * 1', '0 17 * * 5']));
+            expect(getActiveJobs()).toEqual(expect.arrayContaining(['bridge:watercooler-kickoff', 'bridge:watercooler-retro']));
         });
     });
 

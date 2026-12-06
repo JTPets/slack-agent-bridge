@@ -145,7 +145,8 @@ describe('the callers that used to name no agent now do', () => {
         expect(src('bots/storefront.js')).toMatch(/runLLM\(prompt, \{[\s\S]{0,400}agentId: 'storefront'/);
         // LOGIC CHANGE 2026-11-25 (#83): the review's model call moved to
         // lib/nightly-security-review.js, which both the scheduled task and the script use.
-        expect(src('lib/nightly-security-review.js')).toMatch(/\.runLLM\(buildReviewPrompt[\s\S]{0,400}agentId: 'security'/);
+        // LOGIC CHANGE 2026-12-06 (#91): one model call per diff part, built just above it.
+        expect(src('lib/nightly-security-review.js')).toMatch(/= buildReviewPrompt\([\s\S]{0,200}\.runLLM\(prompt, \{[\s\S]{0,200}agentId: 'security'/);
         expect(src('security-review.js')).toMatch(/agentId: 'security', agentRecord: review\.toolless\(agent\)/);
     });
 
