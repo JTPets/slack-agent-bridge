@@ -2073,10 +2073,13 @@ drives the real module instead (the drain refusal, the poll re-entrancy, the ski
 bot-task check, the status reply, graceful shutdown, ASK failure reporting). Guard for the split:
 `tests/bridge-parts.test.js`. **Fixed:** `reportAlreadyDone` now writes its terminal queue row
 with the delivery verdict (regression test in `tests/task-spokes.test.js`, red without the fix).
-**Owner decision, recorded and not taken:** the rate-limit pause is dead code. `handle()` has no
-production caller (it did not in `bridge-agent.js` either), so the pause never starts and its
-retry branch in the poll sweep never runs. Wire it to the task path's rate-limit failure, or
-remove it; it was moved, not deleted. **Still open on this item:** `lib/task-queue.js` (586
+**Owner decision, taken 2026-12-06 ("yes wire it in"):** the rate-limit pause is wired. A
+task whose Claude run hits the usage or rate limit (`isUsageLimitFailure` in
+`lib/rate-limit-pause.js`: the adapter's RateLimitError, alone or behind a failed fallback;
+never billing) is delivered as failed, then `lib/process-task.js` starts the pause; the poll
+sweep starts no task until it ends and re-runs the stopped task through the intake (new queue
+row, same channel and agent). Guard: `tests/rate-limit-pause-wiring.test.js` (4 of 9 red with
+the wiring reverted). **Still open on this item:** `lib/task-queue.js` (586
 lines, declared) is the one source module over the limit (46 over: 45 test suites, 1 source
 module, from the working command above), and the decomposer/bridge-agent question (Q22).
 
