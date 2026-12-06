@@ -837,7 +837,7 @@ slack-agent-bridge/
 │   ├── agent-context-ops.js # Data contexts for the secretary, the security auditor and the code agents
 │   ├── agent-context-voices.js # Data contexts for the jester and story-bot, and the generic placeholder
 │   ├── agent-scheduler.js # Cron registrar for agents' proactive schedules: startScheduler reads each agent's `schedule` from agents.json and registers a node-cron job (timezone America/Toronto) that posts a TASK message built from TASK_TEMPLATES to that agent's channel; stopScheduler/getActiveJobs/triggerTask manage them. Registration follows the SAME declaration as resolving, joining and polling (`activeChannels` in lib/agent-surface.js): a `planned` agent's job and an agent whose declared channel has not resolved are both REFUSED and REPORTED to #sqtools-ops, where both used to be a silent skip (WORK-TODO #3). A task name in `DETERMINISTIC_TASKS` runs code instead of posting a TASK message (`check-inbox` -> `lib/email-check.js`); a name in neither registry is now REFUSED at registration instead of registering a job that could never do anything
-│   ├── agent-task-catalogue.js # WHAT scheduled tasks exist: TASK_TEMPLATES (the LLM prompt templates a cron tick posts) and DETERMINISTIC_TASKS (names that run code instead — `check-inbox` -> `lib/email-check.js`), plus getTaskTemplate/getDeterministicTask. Extracted from agent-scheduler.js 2026-09-15 (WORK-TODO #10): what tasks exist is a different concern from when they fire. Re-exported by lib/agent-scheduler.js, so callers are unchanged
+│   ├── agent-task-catalogue.js # WHAT scheduled tasks exist: TASK_TEMPLATES (the LLM prompt templates a cron tick posts) and DETERMINISTIC_TASKS (names that run code instead — `check-inbox` -> `lib/email-check.js`), plus getTaskTemplate/getDeterministicTask. Extracted from agent-scheduler.js 2026-09-15 (WORK-TODO #10): what tasks exist is a different concern from when they fire. Re-exported by lib/agent-scheduler.js, so callers are unchanged Since 2026-12-06 (WORK-TODO #92) also the standups `watercooler-kickoff`/`watercooler-retro` and scheduleEntries(agent), every job an agent declares (`schedule:` plus the `schedules:` map), which the scheduler and lib/agent-surface.js read
 │   ├── agent-registry.js # Agent registry loader: loadAgents, getAgent, getAgentByChannel, activateAgent
 │   ├── agent-surface.js  # THE enumerator for the declared-agent surface: buildSurface returns one row per agent (channel, joined, polled, scheduled job, provider + provenance, reader), findOrphans returns the rows whose output reaches nobody, and `activeChannels` is THE ONE membership rule — pollableChannels and joinableChannels both return it, bridge-agent.js's buildChannelsToPoll delegates to it, and the scheduler refuses anything it excludes, so resolving, joining, polling and scheduling are four consequences of one declaration or none of them. Pure: no Slack call, no write
 │   ├── agent-tools.js    # THE per-agent Claude tool permissions (2026-11-07): resolveClaudeTools maps a definition's `permissions`/`denied` over a CLOSED vocabulary to CLI tools — `claude-code` is the only grant of the full set (`--dangerously-skip-permissions`); `github-read`/`file-system-read` give Read/Glob/Grep; `file-system` adds the edit tools; everything else (gmail-read, twilio-*, ...) grants nothing. Every other run is `--restricted --strict-mcp-config --tools <list>`, which confines file tools to the cwd. No agent, or an unknown one, is no tools. Enforced inside lib/llm-adapter-claude.js, so every caller is covered
@@ -1118,6 +1118,7 @@ slack-agent-bridge/
 │   ├── agent-context.test.js    # Tests for lib/agent-context.js (anti-hallucination, secretary context)
 │   ├── agent-activation.test.js # Tests for lib/agent-activation.js and the workspace-state half of lib/bridge-state.js, against real files in a temp dir: THE guard that activation never creates a Slack channel (the replaced implementation did), that a declared channel which does not exist is refused with nothing recorded, and that the decision lands in a gitignored file so it survives a pull
 │   ├── agent-markdown.test.js   # THE enumerating guard for the tracked-definition rule: it walks every agents/<id>/agent.md from disk and fails when one carries a Slack channel id, when one does not parse, or when a definition loses a field in a serialize/parse round trip. Carries its own negative controls
+│   ├── standup-schedule.test.js # WORK-TODO #92: the kickoff and retro are deterministic tasks calling runStandup in #sqtools-ops (a failure is a failed verdict), the live bridge definition declares both (retro before story-bot's Friday draft), scheduleEntries' shapes, the surface row for two jobs, and `ASK: kickoff standup` running a kickoff (negative control: the old built-in passed no type, so a retro)
 │   ├── agent-scheduler.test.js  # Tests for lib/agent-scheduler.js (schedule registration, task templates, cron validation)
 │   ├── channel-map-rebuild.test.js # Tests for lib/channel-map-rebuild.js: that the mapping is recoverable from the repository ALONE with agents/agents.json deleted, that recovery joins on the agent id, that a live value is never overwritten by a reconstructed one, and that nothing there creates a channel or builds a shell string
 │   ├── agent-surface.test.js    # THE enumerating guard for the agent surface: walks agents.json from disk and fails when the set of agents whose output reaches nobody changes, when a scheduled job posts to a channel the bridge does not join, or when lib/agent-surface.js's pure channel rules drift from buildChannelsToPoll's source in bridge-agent.js. Carries its own negative controls
@@ -2480,16 +2481,17 @@ ASK: retro standup
 - Story Bot: flags best moments for LinkedIn content
 - Jester closes: grades the week A-F, names MVP agent, roasts weakest performer
 
-**Cron schedules:**
-```bash
-# Monday Kickoff (8:30 AM Toronto time)
-30 8 * * 1 cd <repo> && set -a && source .env && set +a && node scripts/watercooler.js kickoff
+**Schedules (in the bridge since 2026-12-06, WORK-TODO #92):** the bridge agent's
+`schedules:` map in `agents/bridge/agent.md` registers the deterministic tasks
+`watercooler-kickoff` (`30 8 * * 1`) and `watercooler-retro` (`0 17 * * 5`), Toronto time,
+which call `runStandup` in-process and post to `#sqtools-ops`; a failed standup is escalated
+there like any scheduled job. No host cron is needed. The host cron lines these replaced ran
+on the Raspberry Pi and stopped when it died. `ASK: kickoff standup` / `ASK: retro standup`
+run one now (until 2026-12-06 both ran a retro). `schedules:` (task name -> cron) is how an
+agent declares more than one job; `schedule:` still declares one
+(`lib/agent-task-catalogue.js` `scheduleEntries`).
 
-# Friday Retro (5:00 PM Toronto time)
-0 17 * * 5 cd <repo> && set -a && source .env && set +a && node scripts/watercooler.js retro
-```
-
-Manual execution: `node scripts/watercooler.js [kickoff|retro]`
+Manual execution outside the bridge: `node scripts/watercooler.js [kickoff|retro]`
 
 ---
 

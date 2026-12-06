@@ -290,7 +290,7 @@ describe('the guard itself detects what it claims to', () => {
 
     test('an entry declared in NOT_COMMANDS WOULD be accepted', () => {
         const fakeCatalogue = { ...DETERMINISTIC_TASKS, 'run-payroll': {} };
-        const fakeNot = { 'run-payroll': 'writes money; never on demand' };
+        const fakeNot = { ...NOT_COMMANDS, 'run-payroll': 'writes money; never on demand' };
         const registered = new Set(
             Object.values(COMMANDS).filter(c => c.kind === 'scheduled').map(c => c.task)
         );

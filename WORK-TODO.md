@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** building and closing **#92** (the standups scheduled in the bridge) those print **21** open items — **5** P1, **11** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** building and closing **#91** (the nightly review in per-file parts, code first, coverage by code) those print **22** open items — **5** P1, **12** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** closing **#47** and **#51** on the first branch pushed from the box (dd64126), those print **23** open items — **5** P1, **13** P2, **5** P3 — and no duplicate ID.
@@ -481,7 +483,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #89 | P2 | **CLOSED 2026-12-06** (built, purged) | — | — | `lib/time-format.js` `formatPromptTime`; task history, active tasks and the jester's digest window render `Nov 27, 6:05 PM Toronto time`. Guard `tests/prompt-timestamps.test.js` |
 | #90 | P3 | **CLOSED 2026-12-06** (built, purged) | — | — | A deadline kill rejects as `deadlineStopError` ("Stopped at its 300s deadline ..."), whether the child dies by the signal or exits 143; the warning says failed. Owner may flip to interrupted. Guard `tests/llm-runner-deadline.test.js` |
 | #91 | P2 | **CLOSED 2026-12-06** | — | S/M | `lib/diff-parts.js`: per-file parts, code first, one turn per part, coverage and deterministic checks written by code; `tests/diff-parts.test.js` runs the real reviewRepo on a repo where the old slice held no code |
-| #92 | P2 | OPEN, filed 2026-12-06 | — | S | `scripts/watercooler.js` kickoff/retro was a host cron on the Pi; nothing starts it now, and #14 waits on it |
+| #92 | P2 | **CLOSED 2026-12-06** | — | S | deterministic tasks `watercooler-kickoff`/`watercooler-retro` scheduled from the bridge agent's `schedules:` map; `ASK: kickoff standup` now runs a kickoff; `tests/standup-schedule.test.js` |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
@@ -665,7 +667,6 @@ work behind an owner's name, which is the opposite of the point.
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
-- **#92** — [The Monday kickoff and Friday retro standups are started by nothing since the Pi died](#92-the-monday-kickoff-and-friday-retro-standups-are-started-by-nothing-since-the-pi-died)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 
 **P3 — nice to have / uncertain ROI** (5)
@@ -2227,25 +2228,6 @@ names only mail he agrees mattered. Phase 1 alone does not close it.
 
 ---
 
-### 92. The Monday kickoff and Friday retro standups are started by nothing since the Pi died
-**Filed 2026-12-06** (close sweep at `7ea8afa`).
-**Problem:** `scripts/watercooler.js kickoff|retro` was run by host cron on the Raspberry Pi
-(its header and `CLAUDE.md` → Team Standup still give the cron lines). The Pi is dead and the
-NAS runs no such cron for the bridge; the bridge agent's `watercooler: cron: "0 17 * * 5"`
-key is read by no code. So neither standup has run on its own since the move, and #14 (the
-retro feeds story-bot's Friday draft) cannot be observed. `ASK: standup` still runs one by
-hand. **Evidence:** `grep -rn "\.watercooler\b\|scripts/watercooler" --include=*.js lib
-bridge-agent.js` (no scheduler reads it); no standup post in `#sqtools-ops` 2026-11-22 to
-12-06.
-**Fix shape:** the same move #83 made for the audit: two `DETERMINISTIC_TASKS` entries
-(`watercooler-kickoff`, `watercooler-retro`) that call `runStandup` in-process, scheduled from
-the declaration (the bridge agent's `watercooler` key becomes a real `schedule`, or the two
-crons move onto it), with the retro at 17:00 Friday so story-bot's 18:00 draft follows it.
-Correct `CLAUDE.md` → Team Standup in the same change.
-**Priority:** P2 | **Effort:** S | **Status:** open
-
----
-
 ### 93. SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt
 **Filed 2026-12-06,** carrying what was left of #78 when it closed (the acknowledgement it was
 for works: the owner pressed **Close today** on alert `1a24ba` in `#secretary-inbox`, "Closed for
@@ -2405,7 +2387,9 @@ Pi. Nothing in the bridge schedules them: the bridge agent's `watercooler: cron`
 by no code (`grep -rn "\.watercooler\b" --include=*.js lib bridge-agent.js` finds nothing
 outside `lib/watercooler*.js`), and `#sqtools-ops` 2026-11-22 to 12-06 holds no standup post.
 story-bot's 2026-12-04 18:00 draft therefore had no retro to draw on. Filed as **#92**; this
-item closes on the first Friday draft after #92 lands.
+item closes on the first Friday draft after #92 lands. **#92 built and closed 2026-12-06**
+(the retro is the bridge's `watercooler-retro` job, Fri 17:00); the first Friday after it
+deploys is the observation.
 
 **Priority:** P3 | **Effort:** Low-Medium | **Status:** aggregation built 2026-11-07; close on the first Friday draft that uses it
 

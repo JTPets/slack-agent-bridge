@@ -200,7 +200,8 @@ waiting for a restart look identical.
 `workflow`, `merge_policy`, `deploy_policy`, `branch_prefix`, `production`,
 `target_repo`, `llm_provider`, `llm_model`, `schedule`, `watches`, `personality`,
 `system_prompt`, `activation_prefix`, `integrations`, `note`, `phone_capabilities`,
-`watercooler`.
+`watercooler`. (2026-12-06, WORK-TODO #92: the bridge's `watercooler` key, read by no code,
+became `schedules:`, a task name -> cron map the scheduler registers beside `schedule`.)
 
 **From `.env` (untracked, owner-managed, not verifiable from a checkout):**
 `LLM_PROVIDER_<AGENTID>` — which **wins over** the registry's `llm_provider`
