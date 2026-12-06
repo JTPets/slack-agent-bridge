@@ -338,8 +338,9 @@ Two functions (`processTask` 546, `processConversation` 479) were **46%** of the
 > startup (`lib/channel-startup.js`, `lib/startup-recovery.js`,
 > `lib/background-watches.js`, `lib/socket-routing.js`, `lib/graceful-shutdown.js`).
 > The line ranges below are the 2026-09-13 file and are kept as the record of why each
-> cut was made where it was. Seam D's caveat still stands: the pause's `handle` has no
-> production caller, and wiring or removing it is an owner decision on WORK-TODO #10.
+> cut was made where it was. Seam D's caveat is answered: the owner chose to wire the
+> pause (2026-12-06); `lib/process-task.js` starts it on a usage-limit failure and the poll
+> sweep re-runs the stopped task (`tests/rate-limit-pause-wiring.test.js`).
 > The guard for the split is `tests/bridge-parts.test.js`.
 
 Ranking axis (same spirit as WORK-TODO): **lowest risk × highest LOC removed first**,
