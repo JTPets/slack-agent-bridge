@@ -150,7 +150,7 @@ const statusResponse = (mergeStates) => formatStatusResponse({
 /** What the task spokes need from this process, built per task. */
 function taskDeps() {
   return {
-    slack, postToOps, react, truncate, clearRateLimitState: pause.clear,
+    slack, postToOps, react, truncate, clearRateLimitState: pause.clear, onRateLimit: pause.handle,
     workDir: WORK_DIR, taskTimeout: TASK_TIMEOUT, claudeBin: CLAUDE_BIN, emojiDone: EMOJI_DONE,
   };
 }
@@ -180,7 +180,6 @@ const pollSweep = createPollSweep({
     botTaskLedger, postToOps, isTaskProcessed, markTaskProcessed, msgLink: messageLink,
   }),
   processConversation,
-  processTask,
   refuseAskForPendingUpdate: dispatchDrain.refuseAskForPendingUpdate,
 });
 const { poll, pollNow, inFlight: pollInFlight } = createPollLoop({ sweep: pollSweep });
