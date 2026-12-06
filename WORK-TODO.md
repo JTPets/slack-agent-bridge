@@ -2483,6 +2483,16 @@ db". **Proposal, nothing built:**
 - **Format:** the owner is choosing between a Markdown vault he can open in Obsidian (free for
   business use) and machine-only JSON files; the index, word index and dedup rules are the same
   under either.
+- **Vault layout, if the Markdown vault is chosen** (from the "AI second brain" practice the owner
+  sent, 2026-12-06): `inbox/` holds raw captures (a saved Slack message, a forwarded email, an
+  attachment) exactly as they arrived; `topics/<topic>.md` holds only reviewed facts, each a bullet
+  with its date, its source and a `[[inbox/...]]` link back to the raw capture; `index.md` is the
+  generated map; `RULES.md` is the filing rules every agent is given (one fact per bullet, which
+  topic, never edit a bullet, supersede it). Nothing moves from inbox to a topic without the
+  owner's Save, which also keeps what the owner said apart from what an agent wrote (the source on
+  every bullet). The vault is its own local git repository on the NAS, committed by the bridge on
+  every write, so a bad edit is one revert and the history is the audit log; no remote is needed.
+  Agents read it through the bridge, not through an MCP server, so no agent holds a write path.
 - `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
 **Priority:** P3 | **Effort:** M | **Status:** proposed 2026-12-06; awaiting the owner's choice
 
