@@ -94,7 +94,7 @@ describe('messageSignalHandler', () => {
 });
 
 describe('the bridge-agent.js wiring', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    const src = require('./helpers/bridge-sources').bridgeSource();
     test('the wake is built over pollNow and the poll set, and is the socket seam', () => {
         expect(src).toMatch(/createPollWake\(\{ trigger: pollNow, watchedChannels: \(\) => channelsToPoll \}\)/);
         expect(src).toMatch(/onMessageSignal: \(channel\) => pollWake\.wake\(channel\)/);

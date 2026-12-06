@@ -30,7 +30,9 @@ const fs = require('fs');
 const path = require('path');
 
 const REPO_ROOT = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(REPO_ROOT, 'bridge-agent.js'), 'utf8');
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): bridge-agent.js is a composition root; the
+// task hub, the conversation hub and the poll loop are its parts.
+const source = require('./helpers/bridge-sources').bridgeSource();
 
 const { loadAgents, getAgent } = require('../lib/agent-registry');
 const { activeChannels, describeSchedule } = require('../lib/agent-surface');

@@ -6,15 +6,14 @@
  * Tests lib/update-drain.js — the pending-update marker — and THE GUARD that the
  * poll loop actually refuses a dispatch while one is set.
  *
- * Why the second half is a source walk
- * ------------------------------------
- * `bridge-agent.js` is not requireable from a suite: it validates config and arms a
- * poll interval at load. So the refusal is read out of its source at the site
- * production runs, the way tests/task-queue-lifecycle.test.js and
- * tests/task-agent-identity.test.js already do here. A module-only test would prove
- * the marker CAN be read and nothing about whether anything reads it — which is the
- * exact failure mode this repository keeps finding (62 green tests for a daemon
- * nothing starts).
+ * How the second half is tested
+ * ------------------------------
+ * Until 2026-12-06 it was a source walk, because bridge-agent.js validates config and
+ * arms a poll interval at load and cannot be required. Since WORK-TODO #10 split it,
+ * the refusal (lib/dispatch-drain.js) and the TASK: intake that consults it
+ * (lib/poll-task-intake.js) are real modules, so the guard drives them for real against
+ * the real marker file. One source assertion remains: the poll sweep hands every fresh
+ * TASK: to that intake.
  *
  * What is NOT claimed by any of this
  * ----------------------------------
@@ -263,131 +262,134 @@ describe('the refusal message says what was refused, why, and what to do', () =>
 // ---------------------------------------------------------------------------
 // THE GUARD: the poll loop actually refuses
 // ---------------------------------------------------------------------------
+//
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): since bridge-agent.js became a composition
+// root, the refusal is lib/dispatch-drain.js and the TASK: intake that calls it is
+// lib/poll-task-intake.js. Both are requireable, so this half no longer reads source
+// text: it drives the REAL intake and the REAL drain against the real marker file,
+// with only Slack, the queue and the task runner doubled. The one source assertion
+// left is that the poll sweep hands every fresh TASK: to that intake.
 
-const BRIDGE_AGENT_PATH = path.join(__dirname, '..', 'bridge-agent.js');
-const source = fs.readFileSync(BRIDGE_AGENT_PATH, 'utf8');
+const { createDispatchDrain } = require('../lib/dispatch-drain');
+const { createRunState, createTaskIntake } = require('../lib/poll-task-intake');
 
-/**
- * The poll loop's TASK: branch — from the dedup check that admits a task to the
- * `continue` that ends the branch. Everything drain-one does to a dispatch happens
- * in here or nowhere.
- *
- * @param {string} src - bridge-agent.js source, or a mutated copy for the meta-tests
- */
-function dispatchBranch(src) {
-    const start = src.indexOf('if (runsAsTask && !alreadyProcessed(msg)');
-    expect(start).toBeGreaterThan(-1);
-    const end = src.indexOf('const queuedTask = queue.enqueue({', start);
-    expect(end).toBeGreaterThan(start);
-    return src.slice(start, end);
+function harness({ postMessage, updateDrain = drain } = {}) {
+    const posts = [];
+    const ops = [];
+    const processed = [];
+    const enqueued = [];
+    const ran = [];
+    const slack = { chat: { postMessage: postMessage || (async (args) => { posts.push(args); return { ok: true }; }) } };
+    const postToOps = async (text) => { ops.push(text); return true; };
+    const markTaskProcessed = (ts) => processed.push(ts);
+    const dispatchDrain = createDispatchDrain({ slack, updateDrain, postToOps, markTaskProcessed });
+    const taskQueue = { getQueue: () => ({ enqueue: (row) => { enqueued.push(row); return { id: `q${enqueued.length}` }; } }) };
+    const intakeTask = createTaskIntake({
+        taskQueue, dispatchDrain, markTaskProcessed, runState: createRunState(),
+        processTask: async (...args) => { ran.push(args); },
+    });
+    return { intakeTask, dispatchDrain, posts, ops, processed, enqueued, ran };
 }
 
+const TASK_MSG = { ts: '1700000000.000100', text: 'TASK: do the thing\nINSTRUCTIONS: please', user: 'U1' };
+const CHANNEL = { channelId: 'C0TASKS', agentId: 'bridge', agentConfig: { id: 'bridge' } };
+
 describe('the poll loop refuses a dispatch while an update is pending', () => {
-    let branch;
-
-    beforeAll(() => {
-        branch = dispatchBranch(source);
+    test('with no update pending the task is enqueued, marked processed and run', async () => {
+        const h = harness();
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        expect(h.enqueued).toHaveLength(1);
+        expect(h.processed).toEqual([TASK_MSG.ts]);
+        expect(h.ran).toHaveLength(1);
+        expect(h.posts).toHaveLength(0);
     });
 
-    test('the drain is consulted BEFORE the task is enqueued', () => {
-        // After the enqueue it would be too late: the entry exists, the updater sees
-        // live work, and the deferral is back to waiting on arrival rate.
-        expect(branch).toContain('drainStateForDispatch()');
+    test('a refused dispatch is posted back in its own channel and thread, and NOT queued or run', async () => {
+        // Before the enqueue: after it the entry exists, the updater sees live work, and
+        // the deferral is back to waiting on arrival rate.
+        drain.markPending({ commit: COMMIT, markerFile: MARKER });
+        const h = harness();
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        expect(h.enqueued).toHaveLength(0);
+        expect(h.ran).toHaveLength(0);
+        expect(h.posts).toHaveLength(1);
+        expect(h.posts[0]).toMatchObject({ channel: 'C0TASKS', thread_ts: TASK_MSG.ts });
+        expect(h.posts[0].text).toContain('do the thing');
+        expect(h.posts[0].text).toMatch(/resubmit/i);
     });
 
-    test('a refused dispatch is posted back to Slack, in the channel it was typed in', () => {
-        const refusal = branch.slice(branch.indexOf('if (drain.refuse) {'));
-        expect(refusal).toContain('slack.chat.postMessage');
-        expect(refusal).toContain('updateDrain.describeRefusal');
-        expect(refusal).toContain('channel: channelId');
+    test('a refused dispatch is marked processed, so it is not re-refused every poll', async () => {
+        drain.markPending({ commit: COMMIT, markerFile: MARKER });
+        const h = harness();
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        expect(h.processed).toEqual([TASK_MSG.ts]);
     });
 
-    test('a refused dispatch is marked processed, so it is not re-refused every poll', () => {
-        const refusal = branch.slice(branch.indexOf('if (drain.refuse) {'));
-        expect(refusal).toContain('markTaskProcessed(msg.ts)');
+    test('a refusal that cannot be posted escalates instead of vanishing', async () => {
+        drain.markPending({ commit: COMMIT, markerFile: MARKER });
+        const h = harness({ postMessage: async () => { throw new Error('channel_not_found'); } });
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        expect(h.ops).toHaveLength(1);
+        expect(h.ops[0]).toMatch(/has not been told/i);
+        expect(h.ops[0]).toContain('channel_not_found');
+        expect(h.enqueued).toHaveLength(0);
     });
 
-    test('a refused dispatch does NOT fall through to being queued or run', () => {
-        const refusal = branch.slice(branch.indexOf('if (drain.refuse) {'));
-        expect(refusal).toContain('continue;');
-        expect(refusal).not.toContain('queue.enqueue(');
-        expect(refusal).not.toContain('processTask(');
+    test('the refusal text is redacted like every other outbound string', async () => {
+        const saved = process.env.SLACK_BOT_TOKEN;
+        process.env.SLACK_BOT_TOKEN = ['xoxb', '0000000000', '0000000000000', 'drainredactiontest'].join('-');
+        try {
+            drain.markPending({ commit: COMMIT, markerFile: MARKER });
+            const h = harness();
+            await h.intakeTask({ ...TASK_MSG, text: `TASK: leak ${process.env.SLACK_BOT_TOKEN}\nINSTRUCTIONS: x` }, CHANNEL);
+            expect(h.posts[0].text).not.toContain('drainredactiontest');
+        } finally {
+            if (saved === undefined) delete process.env.SLACK_BOT_TOKEN; else process.env.SLACK_BOT_TOKEN = saved;
+        }
     });
 
-    test('a refusal that cannot be posted escalates instead of vanishing', () => {
-        // The one outcome worse than a refusal is a refusal nobody hears.
-        const refusal = branch.slice(branch.indexOf('if (drain.refuse) {'));
-        expect(refusal).toContain('postToOps(');
-        expect(refusal).toMatch(/has not been told/i);
-    });
-
-    test('the refusal text is redacted like every other outbound string', () => {
-        const refusal = branch.slice(branch.indexOf('if (drain.refuse) {'));
-        expect(refusal).toMatch(/redact\(/);
-    });
-});
-
-describe('the guard itself detects what it claims to', () => {
-    // Every assertion above is "this region contains that string", which a region
-    // that is accidentally empty also fails to satisfy only by luck. These prove the
-    // extractor is looking at the right code.
-
-    test('the extracted branch is the dispatch branch and not the whole file', () => {
-        const branch = dispatchBranch(source);
-        expect(branch.length).toBeGreaterThan(200);
-        expect(branch.length).toBeLessThan(source.length / 4);
-        // LOGIC CHANGE 2026-11-25 (WORK-TODO #81): the branch is gated on runsAsTask.
-        expect(branch).toContain('runsAsTask && !alreadyProcessed(msg)');
-        // The ASK: branch lives after the enqueue site, so it must not be in here.
-        expect(branch).not.toContain('processConversation(');
-    });
-
-    test('it fails when the drain check is removed', () => {
-        const broken = source.replace('const drain = drainStateForDispatch();', 'const drain = { refuse: false };');
-        expect(broken).not.toBe(source);
-        expect(dispatchBranch(broken)).not.toContain('drainStateForDispatch()');
-    });
-
-    test('it fails when the refusal stops posting', () => {
-        const branch = dispatchBranch(source);
-        const broken = source.replace('updateDrain.describeRefusal', 'noop.describeRefusal');
-        expect(broken).not.toBe(source);
-        expect(dispatchBranch(broken)).not.toContain('updateDrain.describeRefusal');
-        expect(branch).toContain('updateDrain.describeRefusal'); // and the real one does
-    });
-
-    test('the extractor throws rather than returning an empty region on a rename', () => {
-        const renamed = source.replace('if (runsAsTask && !alreadyProcessed(msg)', 'if (runsAsTaskRenamed && !alreadyProcessed(msg)');
-        expect(() => dispatchBranch(renamed)).toThrow();
+    test('the poll sweep hands every fresh TASK: to this intake', () => {
+        const { partSource } = require('./helpers/bridge-sources');
+        const sweep = partSource('poll-sweep');
+        expect(sweep).toMatch(/if \(runsAsTask && fresh\(msg\)\) \{\s*await deps\.intakeTask\(msg, channelInfo\);/);
+        expect(partSource('bridge-agent')).toMatch(/createTaskIntake\(\{[\s\S]{0,200}dispatchDrain,/);
     });
 });
 
 describe('the drain check degrades open, and says so', () => {
-    test('bridge-agent accepts dispatches if the check itself throws', () => {
+    test('a check that throws accepts the dispatch and reports once per process', async () => {
         // Refusing every task forever because a marker file could not be parsed is
         // worse than the race drain-one closes, and looks identical to a dead bridge.
-        const fn = source.slice(source.indexOf('function drainStateForDispatch()'));
-        const body = fn.slice(0, fn.indexOf('\n}\n'));
-
-        expect(body).toContain('catch');
-        expect(body).toMatch(/return \{ refuse: false/);
-        expect(body).toContain('postToOps(');
+        const broken = { clearIfStale: () => { throw new Error('marker unreadable'); }, inspect: () => ({}) };
+        const h = harness({ updateDrain: broken });
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        await h.intakeTask({ ...TASK_MSG, ts: '1700000000.000200' }, CHANNEL);
+        expect(h.enqueued).toHaveLength(2);
+        expect(h.ran).toHaveLength(2);
+        expect(h.ops).toHaveLength(1);
+        expect(h.ops[0]).toMatch(/ACCEPTED/);
     });
 
-    test('a stale marker is swept on the way past, and its verdict is posted', () => {
-        const fn = source.slice(source.indexOf('function drainStateForDispatch()'));
-        const body = fn.slice(0, fn.indexOf('\n}\n'));
-
-        expect(body).toContain('updateDrain.clearIfStale()');
-        expect(body).toMatch(/postToOps\(`:unlock:/);
+    test('a stale marker is swept on the way past, its verdict is posted, and nothing is refused', async () => {
+        drain.markPending({ commit: COMMIT, markerFile: MARKER, now: Date.now() - 365 * 24 * 3600 * 1000 });
+        const h = harness();
+        await h.intakeTask(TASK_MSG, CHANNEL);
+        // The verdict post is fire-and-forget; let it settle.
+        await new Promise((r) => setImmediate(r));
+        expect(h.ops.some(t => t.startsWith(':unlock:'))).toBe(true);
+        expect(fs.existsSync(MARKER)).toBe(false);
+        expect(h.enqueued).toHaveLength(1);
     });
 
     test('a stale marker that could not be removed does not refuse', () => {
         // clearIfStale returning `clear-failed` leaves the file in place; inspect()
         // still reports it stale, and the gate is `pending && !stale`.
-        const fn = source.slice(source.indexOf('function drainStateForDispatch()'));
-        const body = fn.slice(0, fn.indexOf('\n}\n'));
-
-        expect(body).toContain('state.pending && !state.stale');
+        const stuck = {
+            clearIfStale: () => ({ action: 'clear-failed', verdict: null }),
+            inspect: () => ({ pending: true, stale: true, commit: COMMIT }),
+        };
+        expect(harness({ updateDrain: stuck }).dispatchDrain.drainStateForDispatch().refuse).toBe(false);
+        const live = { clearIfStale: () => ({ verdict: null }), inspect: () => ({ pending: true, stale: false, commit: COMMIT }) };
+        expect(harness({ updateDrain: live }).dispatchDrain.drainStateForDispatch().refuse).toBe(true);
     });
 });

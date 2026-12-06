@@ -138,13 +138,19 @@ describe('createClaudeAuthWatch', () => {
 });
 
 describe('the bridge-agent.js wiring', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    // Since 2026-12-06 (WORK-TODO #10) the watches start in lib/background-watches.js,
+    // whose startPeriodic runs a tick after the first delay, then on the interval, both
+    // timers unref'd and the tick never awaited (behaviour: tests/bridge-parts.test.js).
+    const { partSource } = require('./helpers/bridge-sources');
+    const src = partSource('background-watches');
 
     test('the watch is created, first run after boot, then on the interval, and never awaited', () => {
         expect(src).toMatch(/createClaudeAuthWatch\(\{[\s\S]*?probeClaudeAuth\(\{ claudeBin: DEFAULT_CLAUDE_BIN/);
-        expect(src).toMatch(/setTimeout\(runClaudeAuthWatch, 45000\)\.unref\(\)/);
-        expect(src).toMatch(/setInterval\(runClaudeAuthWatch, CLAUDE_AUTH_CHECK_INTERVAL_MS\)\.unref\(\)/);
+        expect(src).toMatch(/startPeriodic\('claude-auth', \(\) => claudeAuthWatch\.tick\(\), 45000, CLAUDE_AUTH_CHECK_INTERVAL_MS\)/);
+        expect(src).toMatch(/setTimeout\(run, firstMs\)\.unref\(\)/);
+        expect(src).toMatch(/setInterval\(run, everyMs\)\.unref\(\)/);
         expect(src).not.toMatch(/await\s+claudeAuthWatch/);
+        expect(partSource('bridge-agent')).toMatch(/startBackgroundWatches\(\{[\s\S]{0,200}postToOps/);
     });
 
     test('it posts through postToOps', () => {

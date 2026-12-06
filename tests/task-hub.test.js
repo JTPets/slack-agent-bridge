@@ -27,8 +27,9 @@ describe('the hub', () => {
     const hub = hubBody();
 
     test('requires and calls every spoke, and the steps run in order', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
-        for (const name of SPOKES) expect(src).toContain(`require('./lib/${name}')`);
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the hub is lib/process-task.js.
+        const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'process-task.js'), 'utf8');
+        for (const name of SPOKES) expect(src).toContain(`require('./${name}')`);
         const steps = [
             'await beginTask(', 'taskMemory.startRecord(', 'await prepareWorkspace(', 'await buildTaskPrompt(',
             'await runTaskLlm(', 'await deliverInterrupted(', 'await deliverCompleted(', 'await afterCompletion(',

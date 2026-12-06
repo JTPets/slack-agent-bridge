@@ -18,7 +18,7 @@ const {
     CONVERSATION_TURNS_DEFAULT, CONVERSATION_TURNS_CEILING, conversationTurns,
 } = require('../lib/task-parser');
 
-const BRIDGE_SRC = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+const BRIDGE_SRC = require('./helpers/bridge-sources').bridgeSource();
 const OLD_CLAMP = /Math\.min\(\s*currentAgent\?\.max_turns\s*\|\|\s*\d+\s*,\s*\d+\s*\)/;
 const LITERAL_RETRY_CAP = /currentTurns\s*<\s*100\b|Math\.min\(\s*currentTurns\s*\*\s*2\s*,\s*100\s*\)/;
 

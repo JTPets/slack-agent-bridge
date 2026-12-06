@@ -6,29 +6,34 @@
  * THE guard that poll() runs one sweep at a time (2026-10-04, found while adding the
  * immediate poll for WORK-TODO #4). The old check was only `isRunning`, set around a
  * TASK: and not around an ASK: answer, so an interval tick during a long ASK: started
- * a second concurrent sweep. poll() and pollNow() are extracted from bridge-agent.js's
- * SOURCE (requiring it starts the bridge) and run against a controllable sweep.
+ * a second concurrent sweep. poll() and pollNow() are lib/poll-loop.js since 2026-12-06
+ * and run here against a controllable sweep.
  */
 
-const fs = require('fs');
-const path = require('path');
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): poll() and pollNow() moved out of
+// bridge-agent.js into lib/poll-loop.js, so this suite runs the REAL module around a
+// controllable sweep instead of lifting the guard out of bridge-agent.js by source text.
+const { createPollLoop } = require('../lib/poll-loop');
+const SRC = require('./helpers/bridge-sources').partSource('bridge-agent');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
-
-function extractGuard(src) {
-  const start = src.indexOf('let pollInFlight = false;');
-  const end = src.indexOf('async function pollSweep()');
-  if (start < 0 || end < 0 || end < start) throw new Error('poll guard not found in bridge-agent.js');
-  return src.slice(start, end);
+/** Build poll/pollNow around a sweep the test controls, capturing the console. */
+function build(sweep) {
+  const logs = [];
+  const loop = createPollLoop({ sweep });
+  const capture = (m) => logs.push(m);
+  const pollNow = (reason) => {
+    const log = jest.spyOn(console, 'log').mockImplementation(capture);
+    const err = jest.spyOn(console, 'error').mockImplementation(capture);
+    loop.pollNow(reason);
+    return new Promise((r) => setImmediate(r)).then(() => { log.mockRestore(); err.mockRestore(); });
+  };
+  return { poll: loop.poll, pollNow, inFlight: loop.inFlight, logs };
 }
 
-/** Build poll/pollNow from `code` around a sweep the test controls. */
-function build(code, sweep) {
-  const logs = [];
-  const fakeConsole = { log: (m) => logs.push(m), error: (m) => logs.push(m) };
-  // eslint-disable-next-line no-new-func
-  const make = new Function('pollSweep', 'console', `${code}\nreturn { poll, pollNow: typeof pollNow === 'function' ? pollNow : null };`);
-  return { ...make(sweep, fakeConsole), logs };
+/** The pre-2026-10-04 shape, as a negative control: guarded only by an ASK:-blind flag. */
+function buildOld(sweep) {
+  let isRunning = false;
+  return { poll: async () => { if (isRunning) return undefined; await sweep(); return true; } };
 }
 
 function deferredSweep() {
@@ -41,7 +46,7 @@ function deferredSweep() {
 describe('one sweep at a time', () => {
   test('a second call while a sweep is in flight does nothing and says so', async () => {
     const d = deferredSweep();
-    const { poll } = build(extractGuard(SRC), d.sweep);
+    const { poll } = build(d.sweep);
     const first = poll();
     const second = await poll();
     expect(second).toBe(false);
@@ -52,7 +57,7 @@ describe('one sweep at a time', () => {
 
   test('the next call after a sweep finishes runs', async () => {
     const d = deferredSweep();
-    const { poll } = build(extractGuard(SRC), d.sweep);
+    const { poll } = build(d.sweep);
     const first = poll(); d.release(); await first;
     const next = poll(); d.release();
     expect(await next).toBe(true);
@@ -61,31 +66,29 @@ describe('one sweep at a time', () => {
 
   test('a sweep that throws releases the guard, so polling does not stop for good', async () => {
     let n = 0;
-    const { poll } = build(extractGuard(SRC), async () => { n += 1; if (n === 1) throw new Error('slack down'); });
+    const { poll } = build(async () => { n += 1; if (n === 1) throw new Error('slack down'); });
     await expect(poll()).rejects.toThrow('slack down');
     expect(await poll()).toBe(true);
   });
 
   test('pollNow never throws and never rejects, whether skipped or failed', async () => {
     const d = deferredSweep();
-    const ok = build(extractGuard(SRC), d.sweep);
+    const ok = build(d.sweep);
     ok.poll();
-    expect(() => ok.pollNow('dispatch')).not.toThrow();
-    await new Promise((r) => setImmediate(r));
+    expect(ok.inFlight()).toBe(true);
+    await expect(ok.pollNow('dispatch')).resolves.toBeUndefined();
     expect(ok.logs.join('\n')).toMatch(/skipped: a sweep is in flight/);
 
-    const bad = build(extractGuard(SRC), async () => { throw new Error('boom'); });
-    bad.pollNow('dispatch');
-    await new Promise((r) => setImmediate(r));
+    const bad = build(async () => { throw new Error('boom'); });
+    await bad.pollNow('dispatch');
     expect(bad.logs.join('\n')).toMatch(/failed; the next tick retries/);
   });
 });
 
 describe('negative control: the pre-2026-10-04 shape allowed two sweeps', () => {
   test('a poll guarded only by an isRunning flag that an ASK: never sets runs twice', async () => {
-    const OLD = 'let isRunning = false;\nasync function poll() {\n  if (isRunning) return;\n  await pollSweep();\n  return true;\n}';
     const d = deferredSweep();
-    const { poll } = build(OLD, d.sweep);
+    const { poll } = buildOld(d.sweep);
     poll(); poll();
     expect(d.calls()).toBe(2);
   });
@@ -94,6 +97,7 @@ describe('negative control: the pre-2026-10-04 shape allowed two sweeps', () => 
 test('the interval and the boot call both go through poll(), not the unguarded sweep', () => {
   expect(SRC).toMatch(/setInterval\(poll, POLL_INTERVAL\)/);
   expect(SRC).not.toMatch(/setInterval\(pollSweep/);
-  const callers = SRC.match(/pollSweep\(/g) || [];
-  expect(callers.length).toBe(2); // the definition and the one call inside poll()
+  // The sweep is handed to the guard and called nowhere else in the root.
+  expect(SRC).toMatch(/createPollLoop\(\{ sweep: pollSweep \}\)/);
+  expect(SRC).not.toMatch(/pollSweep\(/);
 });

@@ -25,11 +25,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const BRIDGE_AGENT_PATH = path.join(__dirname, '..', 'bridge-agent.js');
-// bridge-agent.js still owns the finally block that gates cleanup on the delivery
-// check (the "cleanup gating wiring" suite below asserts against it), so its source
-// is still read here.
-const source = fs.readFileSync(BRIDGE_AGENT_PATH, 'utf8');
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the finally that gates cleanup on the delivery
+// check is processTask's, in lib/process-task.js; the "cleanup gating wiring" suite below
+// reads it through tests/helpers/task-path-sources.js hubBody().
 
 // LOGIC CHANGE 2026-09-14: detectUndeliveredWork moved to lib/clone-lifecycle.js
 // (seam A). Its source-text lift now reads from the extracted module rather than
@@ -287,8 +285,8 @@ describe('cleanup gating wiring', () => {
   const cleanupRegion = () => functionBody(spokeSource('task-workspace'), 'cleanupWorkspace');
 
   test('processTask\'s finally runs the workspace cleanup', () => {
-    const hub = hubBody(source);
-    const finallyIdx = hub.indexOf('\n  } finally {');
+    const hub = hubBody();
+    const finallyIdx = hub.indexOf('\n    } finally {');
     expect(finallyIdx).toBeGreaterThan(-1);
     expect(hub.indexOf('await cleanupWorkspace(run, deps);')).toBeGreaterThan(finallyIdx);
   });

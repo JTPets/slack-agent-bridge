@@ -183,7 +183,7 @@ describe('TaskQueue.recordWork', () => {
 });
 
 describe('the bridge-agent.js wiring', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+  const src = require('./helpers/bridge-sources').bridgeSource();
 
   // LOGIC CHANGE 2026-11-25 (WORK-TODO #10, B36): the clone, its base sha and the work
   // record moved with processTask's workspace step to lib/task-workspace.js.
@@ -206,7 +206,16 @@ describe('the bridge-agent.js wiring', () => {
   });
 
   test('the status reply renders each recent row with its work', () => {
-    const fn = src.slice(src.indexOf('function formatStatusResponse('));
-    expect(fn.slice(0, 4000)).toMatch(/formatWork\(task\.work\)/);
+    // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the real renderer, lib/status-response.js.
+    const { formatStatusResponse } = require('../lib/status-response');
+    const work = { branch: 'feature/x', head: 'a'.repeat(40), newCommits: 2, onRemote: true, remoteRefs: ['refs/heads/feature/x'] };
+    const row = { id: 'a', status: 'completed', description: 'with work', completedAt: '2026-12-06T15:00:00Z', work };
+    const queue = {
+      getStatus: () => ({ pending: 0 }), getRecentCompleted: () => [row],
+      getRunning: () => null, getPending: () => [],
+    };
+    const text = formatStatusResponse({ queue, loadHistory: () => [] });
+    expect(text).toContain(`with work (completed)${formatWork(work)}`);
+    expect(formatWork(work).length).toBeGreaterThan(0);
   });
 });

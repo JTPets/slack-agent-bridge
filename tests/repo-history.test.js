@@ -268,7 +268,7 @@ describe('loadedCommit and describeLoadedCommit', () => {
 });
 
 describe('bridge-agent.js announces its boot commit', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    const src = require('./helpers/bridge-sources').bridgeSource();
 
     test('it reads the commit once at module scope and posts it', () => {
         // LOGIC CHANGE 2026-10-10: the read is wrapped by lib/boot-record.js recordBootCommit,

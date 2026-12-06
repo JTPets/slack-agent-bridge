@@ -18,7 +18,7 @@ const ledger = require('../lib/bot-task-ledger');
 const { parseTask } = require('../lib/task-parser');
 const { listSourceFiles, stripComments } = require('./helpers/source-scan');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+const SRC = require('./helpers/bridge-sources').bridgeSource();
 
 let dir;
 let file;
@@ -127,34 +127,28 @@ describe('postBridgeTask', () => {
   });
 });
 
-// ---- the poll loop's decision, from bridge-agent.js's source ----
-
-function extractFn(src, name) {
-  const start = src.indexOf(`async function ${name}(`);
-  if (start < 0) throw new Error(`${name} not found in bridge-agent.js`);
-  const end = src.indexOf('\n}\n', start);
-  return src.slice(start, end + 3);
-}
+// ---- the poll loop's decision ----
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): isBridgePostedTask moved out of bridge-agent.js
+// into lib/bot-task-check.js; this runs the REAL module against the real ledger, where it
+// used to lift the function out of bridge-agent.js by source text.
 
 function buildCheck() {
   const ops = [];
   const processed = new Set();
-  const fakeConsole = { log: () => {}, error: () => {} };
-  // eslint-disable-next-line no-new-func
-  const make = new Function(
-    'botTaskLedger', 'postToOps', 'parseTask', 'isTaskProcessed', 'markTaskProcessed', 'msgLink', 'console',
-    `let botTaskLedgerReported = false;\n${extractFn(SRC, 'isBridgePostedTask')}\nreturn isBridgePostedTask;`
-  );
-  const check = make(
-    ledger,
-    async (t) => { ops.push(t); },
-    parseTask,
-    (ts) => processed.has(ts),
-    (ts) => processed.add(ts),
-    (ts, ch) => `https://example.invalid/archives/${ch}/p${ts}`,
-    fakeConsole
-  );
-  return { check, ops, processed };
+  const { createBotTaskCheck } = require('../lib/bot-task-check');
+  const check = createBotTaskCheck({
+    botTaskLedger: ledger,
+    postToOps: async (t) => { ops.push(t); },
+    isTaskProcessed: (ts) => processed.has(ts),
+    markTaskProcessed: (ts) => processed.add(ts),
+    msgLink: (ts, ch) => `https://example.invalid/archives/${ch}/p${ts}`,
+  });
+  const quietCheck = async (...args) => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+    const err = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try { return await check(...args); } finally { log.mockRestore(); err.mockRestore(); }
+  };
+  return { check: quietCheck, ops, processed };
 }
 
 describe('the poll loop runs a bot TASK only when the bridge posted it', () => {
@@ -192,14 +186,14 @@ describe('the poll loop runs a bot TASK only when the bridge posted it', () => {
   });
 
   test('the TASK branch is gated on runsAsTask, which a bot message gets only from the check', () => {
-    const loop = SRC.slice(SRC.indexOf('const isBotMessage = msg.user === BOT_USER_ID;'));
-    const gate = loop.indexOf('if (runsAsTask && isBotMessage) {');
-    const branch = loop.indexOf('if (runsAsTask && !alreadyProcessed(msg) && !isTaskProcessed(msg.ts)) {');
+    const sweep = require('./helpers/bridge-sources').partSource('poll-sweep');
+    const loop = sweep.slice(sweep.indexOf('const isBotMessage = msg.user === deps.botUserId;'));
+    const gate = loop.indexOf('if (runsAsTask && isBotMessage) runsAsTask = await deps.isBridgePostedTask(msg, channelId);');
+    const branch = loop.indexOf('if (runsAsTask && fresh(msg)) {');
     expect(gate).toBeGreaterThan(0);
-    expect(loop.slice(gate, branch)).toContain('runsAsTask = await isBridgePostedTask(msg, channelId);');
     expect(branch).toBeGreaterThan(gate);
     // Negative control: the pre-#81 branch keyed on isTaskMessage alone is gone.
-    expect(loop).not.toMatch(/if \(isTaskMessage\(msg\) && !alreadyProcessed\(msg\)/);
+    expect(loop).not.toMatch(/if \(isTaskMessage\(msg\) && (!alreadyProcessed\(msg\)|fresh\(msg\))/);
   });
 });
 

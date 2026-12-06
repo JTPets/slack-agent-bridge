@@ -183,7 +183,7 @@ describe('a bulletin notification rejected by Slack escalates', () => {
 });
 
 describe('bridge-agent startup and Phase 3 report their failures', () => {
-    const source = fs.readFileSync(path.join(REPO_ROOT, 'bridge-agent.js'), 'utf8');
+    const source = require('./helpers/bridge-sources').bridgeSource();
 
     /**
      * The body between `marker` and the end of its catch/if block, roughly. Good

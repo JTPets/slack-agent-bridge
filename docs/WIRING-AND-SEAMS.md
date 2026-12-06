@@ -325,6 +325,23 @@ Two functions (`processTask` 546, `processConversation` 479) were **46%** of the
 
 ## 6. Extraction seams, ranked
 
+> **Status 2026-12-06 (WORK-TODO #10): every seam below has landed, and `bridge-agent.js`
+> is a composition root of under 300 lines with no file-size exception.** A and B landed
+> 2026-09-14; C as `lib/conversation-builtins.js` (B35, 2026-11-25); the `processTask`
+> orchestrator, listed under "Not a seam", as the hub over `lib/task-*.js` (B36,
+> 2026-11-25). On 2026-12-06 the rest moved out, behaviour unchanged: the hubs
+> themselves (`lib/process-task.js`, `lib/conversation.js` with
+> `lib/conversation-commands.js` and `lib/conversation-answer.js`), seam D
+> (`lib/rate-limit-pause.js`), seam E (`lib/poll-loop.js`, `lib/poll-sweep.js`,
+> `lib/poll-task-intake.js`, `lib/bot-task-check.js`, `lib/skip-reason.js`), the drain
+> refusals (`lib/dispatch-drain.js`), the status reply (`lib/status-response.js`), and
+> startup (`lib/channel-startup.js`, `lib/startup-recovery.js`,
+> `lib/background-watches.js`, `lib/socket-routing.js`, `lib/graceful-shutdown.js`).
+> The line ranges below are the 2026-09-13 file and are kept as the record of why each
+> cut was made where it was. Seam D's caveat still stands: the pause's `handle` has no
+> production caller, and wiring or removing it is an owner decision on WORK-TODO #10.
+> The guard for the split is `tests/bridge-parts.test.js`.
+
 Ranking axis (same spirit as WORK-TODO): **lowest risk × highest LOC removed first**,
 because each extraction must keep `node -e "require('./bridge-agent.js')"` green
 (the CLAUDE.md refactor rule) and pass `tests/bridge-agent-scope.test.js` (the AST
@@ -417,8 +434,10 @@ keeps arriving.
 - **Two clocks, deliberately:** `since` (how long this update has waited — unbounded,
   reported) and `lastSeenAt` (a heartbeat refreshed every check interval). Staleness is
   measured on `lastSeenAt` **only**. It is not a ceiling on the wait; there is none.
-- **Guarded by:** `tests/update-drain.test.js` (the module, and a source walk proving
-  the poll loop actually refuses — `bridge-agent.js` cannot be required from a suite)
+- **Guarded by:** `tests/update-drain.test.js` (the module, and — since 2026-12-06 —
+  the real `lib/poll-task-intake.js` and `lib/dispatch-drain.js` proving the poll loop
+  actually refuses; before the split it was a source walk, because `bridge-agent.js`
+  cannot be required from a suite)
   and `tests/auto-update-defer.test.js` → the `drain-one` describes.
 
 ### Seam C — Built-in command router → `lib/ask-commands.js`  *(largest win)*

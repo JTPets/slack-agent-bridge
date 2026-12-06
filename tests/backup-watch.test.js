@@ -129,7 +129,7 @@ describe('createBackupWatch: when it posts', () => {
 });
 
 test('bridge-agent.js wires it only when BACKUP_STATUS_FILE is set, and says so when not', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+  const src = require('./helpers/bridge-sources').bridgeSource();
   expect(src).toMatch(/if \(BACKUP_STATUS_FILE\) \{\s*const backupWatch = createBackupWatch\(/);
   expect(src).toMatch(/Backups:\s+NOT watched/);
 });

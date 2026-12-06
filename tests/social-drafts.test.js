@@ -152,10 +152,11 @@ describe('lib/social-buttons.js', () => {
     });
 
     test('bridge-agent.js routes social interactions before the other handlers', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+        // lib/socket-routing.js since 2026-12-06 (WORK-TODO #10).
+        const src = require('./helpers/bridge-sources').partSource('socket-routing');
         const at = src.indexOf('onInteractive:');
         expect(at).toBeGreaterThan(-1);
-        const route = src.slice(at, at + 600);
+        const route = src.slice(at, src.indexOf('onMessageSignal:'));
         expect(route.indexOf('socialButtons.isSocialInteraction')).toBeLessThan(route.indexOf('sqtoolsAlertButtons.isAckAction'));
         expect(route).toMatch(/isAuthorized: isUserAuthorized/);
     });

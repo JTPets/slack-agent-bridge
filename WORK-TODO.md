@@ -1742,8 +1742,9 @@ newline-terminated file — that is why these numbers and `wc -l` disagree by on
 
 **Refreshed 2026-10-04 on the B4 branch (base `7bb315f`), from the working command above: 71 over the limit — 41 test suites, 30 source modules — every one declared, so the gate is green.** The tables below are regenerated from that measurement; earlier figures (58 → 72) and the per-revision history are in git. Since the last table: `lib/agent-scheduler.js` and `lib/owner-tasks.js` were split and are back under the limit (the owner-tasks split moved the **store** out to `lib/owner-tasks-store.js`; the old row named a `lib/owner-tasks-view.js` that never existed), `tests/test-gate-honesty.test.js` came back under in B2, and `lib/update-drain.js`, `lib/bridge-state.js` and `lib/command-router.js` went over and carry entries in `lib/validate-exceptions.json` that had no row here.
 
-**The largest file is `bridge-agent.js` at 2735 lines.** Its seams are declared in
-[`docs/WIRING-AND-SEAMS.md`](docs/WIRING-AND-SEAMS.md) §6 (A and B landed; C, D, E open).
+**The largest file was `bridge-agent.js` at 2735 lines** (285 since 2026-12-06, see the dated
+note at the end of this item). Its seams are declared in
+[`docs/WIRING-AND-SEAMS.md`](docs/WIRING-AND-SEAMS.md) §6 (all landed by 2026-12-06).
 It is **excluded from splitting during size-limit work**: cutting the monolith inside a
 gate-cleanup produces a diff nobody can review.
 
@@ -2054,6 +2055,30 @@ lines now; `tests/function-size.test.js` declares none. Found and left as it was
 "already implemented" path (`reportAlreadyDone`) returns without a terminal queue row, so the row
 would stay `running`; it cannot fire today because `alreadyDoneEvidence` is never set
 (`lib/code-review-pipeline.js`).
+
+**2026-12-06 — `bridge-agent.js` is a composition root (285 lines, no file-size exception).**
+Everything it held moved to lib parts, behaviour unchanged except one fix below: the two hubs
+(`lib/process-task.js`, `lib/conversation.js` with `lib/conversation-commands.js` and
+`lib/conversation-answer.js`), the poll loop (`lib/poll-loop.js`, `lib/poll-sweep.js`,
+`lib/poll-task-intake.js`, `lib/bot-task-check.js`, `lib/skip-reason.js`), DRAIN-ONE's refusals
+(`lib/dispatch-drain.js`), the rate-limit pause (`lib/rate-limit-pause.js`), the status reply
+(`lib/status-response.js`), and startup and shutdown (`lib/channel-startup.js`,
+`lib/startup-recovery.js`, `lib/background-watches.js`, `lib/socket-routing.js`,
+`lib/graceful-shutdown.js`), plus `lib/text-truncate.js` and `messageLink` in `lib/slack-web.js`.
+Each part is built once by the root with what it needs. Duplication removed: four copies of the
+"first tick after a delay, then every interval, unref'd, rejection logged" timer
+(`startPeriodic`). The 35 suites that read `bridge-agent.js`'s source now read the part holding
+their rule (`tests/helpers/bridge-sources.js`); where a part became requireable the guard now
+drives the real module instead (the drain refusal, the poll re-entrancy, the skip reason, the
+bot-task check, the status reply, graceful shutdown, ASK failure reporting). Guard for the split:
+`tests/bridge-parts.test.js`. **Fixed:** `reportAlreadyDone` now writes its terminal queue row
+with the delivery verdict (regression test in `tests/task-spokes.test.js`, red without the fix).
+**Owner decision, recorded and not taken:** the rate-limit pause is dead code. `handle()` has no
+production caller (it did not in `bridge-agent.js` either), so the pause never starts and its
+retry branch in the poll sweep never runs. Wire it to the task path's rate-limit failure, or
+remove it; it was moved, not deleted. **Still open on this item:** `lib/task-queue.js` (586
+lines, declared) is the one source module over the limit (46 over: 45 test suites, 1 source
+module, from the working command above), and the decomposer/bridge-agent question (Q22).
 
 **Priority:** P2 | **Effort:** High, incremental | **Status:** open
 
@@ -2508,6 +2533,13 @@ and loop alerts, then cost per Toronto day, and says the cost is an API-price es
 Per-run records, not `lib/llm-metrics.js` day sums, because a p95 needs each run. Guard:
 `tests/run-stats.test.js` (the real adapter with a stub binary writes the record).
 **Left:** the optional weekly line; runs before the deploy exist only in the container log.
+
+**2026-12-06 — the weekly line is built.** `lib/run-stats-weekly.js`, checked by
+`lib/background-watches.js` every `RUN_STATS_WEEKLY_CHECK_MS` (default 1 h, `0` off): on
+Monday from 08:00 Toronto the 7-day `runs` report is posted to `#sqtools-ops`, once a week
+(the week recorded in `$WORK_DIR/run-stats-weekly.json` only after the post landed, so a
+restart does not post twice and a failed post is retried). Guard:
+`tests/run-stats-weekly.test.js`. Nothing is left to build; the close is the box observation.
 
 Every Claude run logs `[run-stats]` with `costUsd` (the CLI's `total_cost_usd`, an
 API-price estimate; billing is subscription usage through `CLAUDE_CODE_OAUTH_TOKEN`, so it

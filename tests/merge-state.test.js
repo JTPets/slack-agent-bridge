@@ -105,7 +105,7 @@ test('formatMergeState wording', () => {
 });
 
 describe('the bridge-agent.js wiring', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    const src = require('./helpers/bridge-sources').bridgeSource();
     test('the status reply resolves merge state, then renders it per row', () => {
         // LOGIC CHANGE 2026-11-25 (B35): the status built-in is a spoke in
         // lib/conversation-builtins.js; bridge-agent.js hands it the resolver and renderer.
@@ -113,8 +113,26 @@ describe('the bridge-agent.js wiring', () => {
         const answer = spoke.slice(spoke.indexOf('async function answerStatus('));
         expect(answer.slice(0, 600)).toMatch(/mergeStates = await ctx\.resolveMergeStates\(\);[\s\S]*ctx\.formatStatusResponse\(mergeStates\)/);
         expect(src).toMatch(/resolveMergeStates: \(\) => resolveMergeStates\(taskQueue\.getQueue\(\)\.getRecentCompleted\(5\), \{ workDir: WORK_DIR \}\)/);
-        expect(src).toMatch(/\n      formatStatusResponse,\n/);
-        const fn = src.slice(src.indexOf('function formatStatusResponse('));
-        expect(fn.slice(0, 4500)).toMatch(/formatMergeState\(mergeStates\.get\(task\.id\)\)/);
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the renderer is lib/status-response.js;
+        // the root binds it to the queue and hands it to processConversation.
+        expect(src).toMatch(/formatStatusResponse: statusResponse/);
+        expect(src).toMatch(/const statusResponse = \(mergeStates\) => formatStatusResponse\(\{[\s\S]{0,200}mergeStates,/);
+    });
+    test('the real renderer puts each row\'s merge state on that row', () => {
+        const { formatStatusResponse } = require('../lib/status-response');
+        const rows = [
+            { id: 'a', status: 'completed', description: 'first', completedAt: '2026-12-06T15:00:00Z' },
+            { id: 'b', status: 'completed', description: 'second', completedAt: '2026-12-06T14:00:00Z' },
+        ];
+        const queue = {
+            getStatus: () => ({ pending: 0 }), getRecentCompleted: () => rows,
+            getRunning: () => null, getPending: () => [],
+        };
+        const text = formatStatusResponse({
+            queue, loadHistory: () => [],
+            mergeStates: new Map([['a', { state: 'merged' }], ['b', { state: 'not_on_main' }]]),
+        });
+        expect(text).toMatch(/first \(completed\), merged to main\n/);
+        expect(text).toMatch(/second \(completed\), not on main yet\n/);
     });
 });

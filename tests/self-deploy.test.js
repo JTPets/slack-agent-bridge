@@ -81,9 +81,11 @@ test('the real auto-update.js defaults to this checkout, so the default configur
 });
 
 describe('the bridge-agent.js wiring', () => {
-    const src = fs.readFileSync(path.join(REPO, 'bridge-agent.js'), 'utf8');
+    const src = require('./helpers/bridge-sources').bridgeSource();
     test('self-deploy is created from this checkout with the poll sweep as its busy signal, and started', () => {
-        expect(src).toMatch(/createSelfDeploy\(\{\s*repoDir: __dirname,\s*busy: \(\) => \(pollInFlight \? 'a task or an answer is in progress' : null\),/);
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): pollInFlight is lib/poll-loop.js's inFlight().
+        expect(src).toMatch(/createSelfDeploy\(\{\s*repoDir: __dirname,\s*busy: \(\) => \(pollInFlight\(\) \? 'a task or an answer is in progress' : null\),/);
+        expect(src).toMatch(/inFlight: pollInFlight \} = createPollLoop\(/);
         expect(src).toMatch(/selfDeploy\.start\(\)/);
     });
 });

@@ -170,7 +170,10 @@ describe('notify-owner HIGH', () => {
     });
 
     test('the bridge-agent.js wiring: the digest is started from HIGH_DIGEST_INTERVAL_MS and posts to ops', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
-        expect(src).toMatch(/const HIGH_DIGEST_INTERVAL_MS = highDigestInterval\(\);\s*if \(HIGH_DIGEST_INTERVAL_MS > 0\) \{\s*const highDigest = createHighDigest\(\{ notify: postToOps, bridgeChannelId: BRIDGE_CHANNEL \}\);/);
+        // lib/background-watches.js since 2026-12-06 (WORK-TODO #10).
+        const { partSource } = require('./helpers/bridge-sources');
+        const src = partSource('background-watches');
+        expect(src).toMatch(/const HIGH_DIGEST_INTERVAL_MS = highDigestInterval\(\);\s*if \(HIGH_DIGEST_INTERVAL_MS > 0\) \{\s*const highDigest = createHighDigest\(\{ notify: postToOps, bridgeChannelId: bridgeChannel \}\);/);
+        expect(partSource('bridge-agent')).toMatch(/startBackgroundWatches\(\{[\s\S]{0,200}bridgeChannel: BRIDGE_CHANNEL/);
     });
 });
