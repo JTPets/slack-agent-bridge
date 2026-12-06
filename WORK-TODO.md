@@ -2048,6 +2048,11 @@ source; an agent pinned by `LLM_PROVIDER_<AGENTID>` is left alone and the variab
 agent already on the target is unchanged; a code agent moved off claude is flagged. Guard:
 `tests/definition-branch.test.js`. **Close condition:** one switch branch observed pushed to
 GitHub from the box (the push with the deploy key is proven only against a local bare repo).
+**2026-12-06, on the box:** `ASK: provider claude secretary` answered "Nothing to change ... nothing
+was pushed", the secretary kept and `LLM_PROVIDER_SECRETARY` named. That proves the pin is
+respected and that a no-op pushes nothing; it is not the close (no push happened). The push is
+exercised by `ASK: provider gemini marketing`: marketing is `planned` (runs nowhere), so the
+branch changes nothing live, is never merged, and is deleted once seen. Closes #51 too.
 **Priority:** P2 | **Effort:** Low, if built on the resolver | **Status:** built (B24); closes on the first branch observed pushed from the box
 
 ---
@@ -2109,7 +2114,8 @@ an untracked `agents/<id>/agent.md` left in the deploy tree would make the self-
 and the update gate deploys it, so this is (a) without `main`: no command can change `main`.
 The gitignored writers (`activate`, the channel map) are unchanged and remain invisible to
 review; that half is the state design's (STATE-AND-MEMORY-DESIGN.md). **Close condition:** a
-branch observed pushed from the box with the deploy key.
+branch observed pushed from the box with the deploy key. 2026-12-06: still open; the `provider claude secretary` run
+pushed nothing by design (see #47).
 
 ---
 
@@ -2266,6 +2272,10 @@ Guard: `tests/credential-probe.test.js` (the blocking test fails against the pre
 **Left:** probes for the "none" rows need a read-only client first (LinkedIn, Yelp, GA,
 Merchant Center, a Bluesky session check). Unverified: any probe against the real
 platforms; every test injects its client or fetch.
+**2026-12-06, on the box:** `ASK: activate social-media` ran the session: 2 of 15 pass, nine `.env`
+steps EMPTY (no probe ran, a probe needs a SET value), four answer steps open, not activated.
+That proves the session and the SET/EMPTY check live; it is not the close, and the probes stay
+unverified against real platforms until a credential is set.
 **Close condition:** one planned agent activated through the session on the box.
 **Priority:** P2 | **Effort:** S | **Status:** built (B25, probes B30); closes on the first activation through the session
 
