@@ -2439,15 +2439,29 @@ db". **Proposal, nothing built:**
     owner-preferences). The bridge injects only those topics' CURRENT facts into the agent's
     context, the way it injects bulletins, so an agent with no tools still sees them and no
     agent reads everything. A task can name extra topics.
-  - **Size cap:** at most 50 current facts per topic and 8 KB injected per agent. A write that
-    would exceed a topic's cap is refused with the list of that topic's oldest facts to retire,
-    never silently dropped.
+  - **Size cap:** 8 KB injected per agent per run; a topic over 500 current facts is listed for review.
   - **Pruning:** a superseded fact stops being current the moment its replacement is written; an
     expired fact (store hours for a holiday week) drops out on its date; a write whose text
     matches a current fact in the same topic is refused as a duplicate; a fact nobody has
     confirmed in 180 days is listed in a monthly "still true?" post in the bridge's thread
     (#16: one thread, not an alert per fact). Old lines stay in the file as history and are
     compacted yearly, so the file is the audit trail and the injected view stays small.
+  - **Massive store, cheap lookup** (owner, 2026-12-06: "make context massive but look ups
+    cheap"). Three derived files, rebuilt from the topic files on every write, never edited:
+    (1) **the map**, `index.json`: per topic, a one-line summary, fact count and last write;
+    every agent gets the map (a few hundred bytes) instead of the facts. (2) **the word index**,
+    `words.json`: each normalised word (lower-cased, stop words dropped) -> the fact ids that
+    contain it, with a count, which is the "heat map": hot words show what memory is mostly
+    about, and a lookup is a dictionary read, not a scan. (3) **the dedup key** per fact: the
+    topic plus the sorted set of its normalised words; a write whose key matches, or overlaps a
+    current fact by 80% or more, is refused as a duplicate and shown the existing fact so the
+    owner can supersede it instead.
+    At the start of a task or answer, the bridge scores facts by how many of the task text's
+    words hit them in the word index (rarer words weigh more), within the agent's
+    `memory_topics`, and injects the top 15 plus the map. The 8 KB-per-agent cap then bounds
+    the injection, not the store: the store can grow to thousands of facts and a lookup costs
+    the same. Embeddings (meaning, not just words) are a later step only if word lookup misses
+    in practice; it needs no model call and no new service.
   - **Writes:** `ASK: remember <topic>: <fact>` and `ASK: forget <id>` by the owner; an agent
     PROPOSES a memory into the approval queue, never writes it. `ASK: memory [topic]` lists the
     current facts, by topic. The record shape is the design doc's `event`/`rule` record, so the
