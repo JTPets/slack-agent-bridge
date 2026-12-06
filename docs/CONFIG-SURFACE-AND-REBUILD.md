@@ -1,6 +1,6 @@
 # Configuration Surface Inventory & Rebuild Path
 
-**Filed:** 2026-09-14 · **Branch:** `claude/config-surface-inventory` · **Status:** backlog / evidence — for John to review and act on.
+**Filed:** 2026-09-14 · **Landed:** commit `9d951f3`, merged as PR #22 (`311fa74`) · **Status:** backlog / evidence — for John to review and act on.
 
 > **Credential rule observed throughout.** This document records **variable names
 > only**. No token, key, secret, or `.env` value was printed, logged, committed, or
