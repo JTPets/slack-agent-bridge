@@ -576,6 +576,12 @@ services:
 unchanged** — they record what was observed from inside the running container on
 2026-09-14 and are not rewritten here.
 
+> **Owner-supplied, 2026-12-06 (closes WORK-TODO #41):** "we've hardened the nas for sqtools,
+> its accessible through our tailnet or cloudflare tunnel". So the exposure questions in 7.2
+> are answered: no inbound path other than Tailscale and the Cloudflare tunnel. Not
+> established by that answer, and still UNVERIFIED: Supremo (a remote-desktop path that is
+> neither), and which of the 7.x hardening items were done. Re-confirm before depending on it.
+
 ## 7.0 What this step is, and what it is not
 
 Steps 0-6 inventory the *bridge container* and stop at the container boundary. Step 6

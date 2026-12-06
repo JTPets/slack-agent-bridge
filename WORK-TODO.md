@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** recording the owner's answers (closing **#41** on his word, filing **#94** and **#95**) those print **22** open items — **4** P1, **12** P2, **6** P3 — and no duplicate ID.
+
 On **2026-12-06** building and closing **#92** (the standups scheduled in the bridge) those print **21** open items — **5** P1, **11** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** building and closing **#91** (the nightly review in per-file parts, code first, coverage by code) those print **22** open items — **5** P1, **12** P2, **5** P3 — and no duplicate ID.
@@ -460,7 +462,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #55 | P1 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Live resolution ran at every boot since: the bridge joined all its agent channels on `546c3d6` (2026-10-05), and jester's channel resolved. Off-box export of the resolved map moved to #42 as a backup item |
 | #56 | P1 | OPEN, instrumented 2026-11-12 (B31); waits for a captured record | B2 | S | A hook failure now writes `.jest-global-hook-failures.jsonl`. Two concurrent runs sharing one snapshot file reproduced the same stack and is fixed (per-pid snapshot). The 2026-09-16 pair is still unexplained |
 | #42 | P1 | PARKED 2026-11-08: the bridge monitors no other system (owner); (c) stays inert in the repo | OA | S/M | `scripts/backup-status.sh` + `lib/backup-watch.js` kept for the future all-systems monitor. SqTools (a)/(b) are SqTools BACKLOG-508 |
-| #41 | P1 | REPO DONE | OA | — | All remaining work is on the appliance |
+| #41 | P1 | **CLOSED 2026-12-06** (owner's word, purged) | OA | — | Owner: "we've hardened the nas for sqtools, its accessible through our tailnet or cloudflare tunnel" (2026-12-06), recorded dated in `docs/CONFIG-SURFACE-AND-REBUILD.md` Step 7. Supremo stays unverified there |
 | #17 | P1 | **CLOSED 2026-11-25** (B32, purged) | B23 | — | First self-deploy observed in `#sqtools-ops` 2026-11-12 17:28-17:36 EST: `Update gate GREEN for 6a0d37d: 3519 passed, 0 skipped`, then `Bridge started on 6a0d37d`; the same for 148c758 and d9b61ee |
 | #73 | P1 | **CLOSED 2026-10-10** (purged) | OA | — | Owner applied block (1) on the box and recreated: process 1 is `/sbin/docker-init`, node runs as its own process (pid 7) with no `sh` in between, boot healthy at 546c3d6. The next deploy's log should show "Received SIGTERM" |
 | #25 | P1 | **CLOSED 2026-10-10** (purged) | OA | — | The live compose (owner-supplied 2026-10-10) mounts `/share/CACHEDEV1_DATA/jt-agent/work:/tmp/bridge-agent`, so a recreate keeps preserved clones; `docker-compose.example.yml` now matches |
@@ -485,6 +487,8 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #91 | P2 | **CLOSED 2026-12-06** | — | S/M | `lib/diff-parts.js`: per-file parts, code first, one turn per part, coverage and deterministic checks written by code; `tests/diff-parts.test.js` runs the real reviewRepo on a repo where the old slice held no code |
 | #92 | P2 | **CLOSED 2026-12-06** | — | S | deterministic tasks `watercooler-kickoff`/`watercooler-retro` scheduled from the bridge agent's `schedules:` map; `ASK: kickoff standup` now runs a kickoff; `tests/standup-schedule.test.js` |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
+| #94 | P2 | OPEN, filed 2026-12-06 | — | M | Owner (Q22): wire the decomposer; a large TASK: becomes subtasks in the approval queue |
+| #95 | P3 | Proposed 2026-12-06 | OD | M | Owner (Q26): every agent reads bot memory; format proposed (append-only file, injected) |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
@@ -647,15 +651,14 @@ work behind an owner's name, which is the opposite of the point.
 
 *Regenerated from the headings. Do not append to it by hand; re-run the command above.*
 
-**P1 — protects or unblocks the live deployment** (5)
+**P1 — protects or unblocks the live deployment** (4)
 
 - **#56** — [`npm test` fails intermittently inside jest's globalSetup — twice, unreproduced](#56-npm-test-fails-intermittently-inside-jests-globalsetup--twice-unreproduced)
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
-- **#41** — [The NAS is the single point of failure for every stack and every credential, and its exposure has never been established](#41-the-nas-is-the-single-point-of-failure-for-every-stack-and-every-credential-and-its-exposure-has-never-been-established)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 - **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (15)
+**P2 — real gaps, no risk to the running process** (12)
 
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
@@ -668,14 +671,16 @@ work behind an owner's name, which is the opposite of the point.
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
+- **#94** — [A large TASK: runs as one super task; split it into approved subtasks instead](#94-a-large-task-runs-as-one-super-task-split-it-into-approved-subtasks-instead)
 
-**P3 — nice to have / uncertain ROI** (5)
+**P3 — nice to have / uncertain ROI** (6)
 
 - **#86** — [What each agent's runs would cost is logged once per run and summed nowhere](#86-what-each-agents-runs-would-cost-is-logged-once-per-run-and-summed-nowhere)
 - **#29** — [`gmail-unsubscribe` is a declared agent permission that no code implements](#29-gmail-unsubscribe-is-a-declared-agent-permission-that-no-code-implements)
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
 - **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
+- **#95** — [Bot memory every agent can read: the format is undecided](#95-bot-memory-every-agent-can-read-the-format-is-undecided)
 
 ## P1 — Protects or unblocks the live deployment
 
@@ -926,65 +931,6 @@ at 02:15 (8.8 MB) and the crontab was intact. The SqTools off-box copy and resto
 (b), are SqTools' (BACKLOG-508 there). What stays here is the bridge's own workspace state
 in an off-box copy, above.
 **Status:** parked — monitoring belongs to the future all-systems monitor (owner, 2026-11-08).
----
-
-### 41. The NAS is the single point of failure for every stack and every credential, and its exposure has never been established
-**BLOCKED — OWNER ACTION (off-repo).** The repo-side half landed 2026-09-15 (Step 7.9).
-Everything remaining is on the appliance: the four exposure questions, then the Step 7
-hardening order. Remainder for a branch: none.
-**Filed 2026-09-15,** from the NAS hardening pass
-([`docs/CONFIG-SURFACE-AND-REBUILD.md`](docs/CONFIG-SURFACE-AND-REBUILD.md) → Step 7,
-which carries the full ordered procedure, the commands, and the per-item labels).
-
-**The shape, in one sentence:** one QNAP TS-264 is simultaneously the production host
-(SqTools — money and customer PII), the credential store (the `jt-agent` `env_file`'s 9
-credential keys per Step 3, plus the repository deploy key and the Claude CLI's live OAuth
-credential), and the backup target (#42). A compromise of the appliance is a compromise of
-all three at once.
-
-**The undone thing is a check, not a change.** Step 6 of the same document already
-recorded that the host level is **owned by no repository**. Nobody has established whether
-anything on this box is reachable from the internet — and that answer decides how much of
-the rest matters. Four questions, in order, with the commands in Step 7.2: the router's
-port-forward table; QTS **UPnP / myQNAPcloud Auto Router Configuration** (which punches
-forwards on your behalf — a forward you never made is the one you never audit);
-myQNAPcloud Link / DDNS (a relay is an inbound path no router table shows); and an
-**off-LAN probe** from a phone on cellular against 8080/443/22/5001. Tailscale needs none
-of them — it is outbound-only.
-
-**Write the answers down, dated, in Step 7.** A "no" nobody recorded gets re-asked every
-six months and eventually gets guessed at.
-
-**Then the rest of Step 7, in its stated order:** accounts (disable the built-in `admin`
-after a named administrator works, 2FA, IP Access Protection) → service surface
-(Telnet off, SMB1 off, every unused service off) → Malware Remover and Security Counselor,
-whose report against the *actual* firmware is worth more than any convention list → locked
-snapshots as the fast-recovery layer. Two things in that pass are compromise checks rather
-than hardening and should be done first: **unknown users, shares or scheduled tasks**, and
-Malware Remover. Either coming back positive changes the task from hardening to incident
-response.
-
-**Also unowned: Supremo.** It is a remote-desktop path into the LAN that does not go
-through Tailscale, so "access is via Tailscale" does not cover it. **Unverified:** whether
-it starts automatically, whether access is fixed-password or one-time, and who else holds
-that credential.
-
-**Every QNAP menu path in Step 7 is an unverified lead** — menus move between QTS
-releases. Confirm on the appliance, the same way `docs/EXECUTOR-CONTRACT.md` §2 treats a
-supplied file:line.
-
-**Repo-side half, landed 2026-09-15** (Step 7.9): the deployment definition now has an
-off-box copy (`docker-compose.example.yml`) and the live file is gitignored so
-`git clean -fd` cannot delete it (#26). The container-level narrowing shapes are written
-out against the captured compose, commented, in that file — they belong to #27, not here.
-
-**Priority:** P1 | **Effort:** Low to establish exposure; Low-to-Medium per hardening item.
-**Risk:** Changing appliance settings is Medium — removing a forward or disabling a
-service stops whatever used it, and locking yourself out of a NAS reached only over
-Tailscale is a physical-access problem. Establish what uses a thing before removing it,
-and verify the replacement administrator logs in before disabling `admin`.
-**Status:** open — needs the NAS
-
 ---
 
 ### 4. Replace HTTP polling with Slack Socket Mode (event triggers)
@@ -1883,6 +1829,8 @@ the wiring reverted). **Still open on this item:** `lib/task-queue.js` (586
 lines, declared) is the one source module over the limit (46 over: 45 test suites, 1 source
 module, from the working command above), and the decomposer/bridge-agent question (Q22).
 
+**Owner 2026-12-06 on Q22:** wire the decomposer in (filed as #94); the bridge-agent split is
+done (PR #119).
 **Priority:** P2 | **Effort:** High, incremental | **Status:** open
 
 ---
@@ -1984,7 +1932,9 @@ default provider for the bridge/code agents (`bridge-agent.js:741`, `agents.json
 no tool loop) this capability does not apply to them.
 **Effort:** High — thread-reply listener, tool injection, per-task session state.
 **Risk:** Medium — changes the execution model; must not break fire-and-forget.
-**Priority:** P2 | **Effort:** High | **Status:** open
+**Owner 2026-12-06: "yes".** Approved; built after #16, because the question and its
+answer belong in the task's own thread (#16), which is where the reply listener waits.
+**Priority:** P2 | **Effort:** High | **Status:** approved 2026-12-06; after #16
 
 ---
 
@@ -2028,7 +1978,7 @@ box (today the only HIGH caller is the ACTION REQUIRED line a task prints).
 
 **Filed 2026-09-20** (this working session; no prior heading — `git log -S'Before the bridge is given a private-repo credential' -- WORK-TODO.md` returns only the commit that adds this item).
 
-**Priority:** P2 | **Effort:** design record now; the work is gated on a decision that has not been taken | **Status:** OPEN — constraints recorded, nothing proposed
+**Priority:** P2 | **Effort:** design record now; the work is gated on a decision that has not been taken | **Status:** OPEN — owner decided 2026-12-06 (any assigned repo); design recorded at the end, awaiting approval; no key exists
 
 **The bridge has never had access to `JTPets/SquareDashboardTool`, and that is deliberate.**
 Every bridge task to date has been on the bridge itself. A dispatch on 2026-09-20 confirmed
@@ -2073,6 +2023,29 @@ not today - the code is still public repo - this is a revisit after its private.
 direction is decided (the bridge will work on every JT Pets repository) and the timing is
 gated on this repository going private.
 **Status:** parked — revisit when `jtpets/slack-agent-bridge` is private.
+
+**Owner 2026-12-06: "the bot should be able to work on any ASSIGNED repo".** The gate is now
+assignment, not this repository going private. **Design, nothing built, no key created:**
+1. **Assignment is a declaration and an allowlist.** Today only the absence of a credential
+   keeps a repo out (§7 of the executor contract). `REPOS` becomes the assignment list, each
+   entry `owner/name` (read) or `owner/name:write`, and `cloneRepo` refuses an unassigned
+   repo before git runs, the same way `assertValidRepo` refuses a bad name.
+2. **One deploy key per repository, read-only by default.** A GitHub deploy key is scoped to
+   one repo already; "Allow write access" is ticked only for a `:write` repo. A read key
+   clones a private repo and can push nothing.
+3. **No key reachable from the executor** (constraint 2). At HEAD the bridge writes
+   `core.sshCommand` with `DEPLOY_KEY_PATH` into the clone's own config, so the executor in
+   the task pushes with the bridge's key, and the key file is readable by anything running
+   in the container, including the branch's tests. The shape: the bridge passes the key per
+   git command (`-c core.sshCommand=...`, never stored in the clone), the executor runs as a
+   different user or in a sibling container with no key mounted, and after the run THE
+   BRIDGE pushes the clone's new commits to a new `claude/*` branch, never `main`, only for a
+   `:write` repo.
+4. **History:** a clone that reads history is `--depth 100` or unshallowed and reports
+   `available: false` when shallow (constraint 3, `lib/repo-history.js`).
+**Stop point:** no key, mount or compose change until the owner approves this shape. The
+first buildable step needs no new key: the allowlist (1) and moving the push into the bridge
+(3) for the bridge's own repo, which also removes the executor's push credential (#27).
 
 ### 59. The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound
 
@@ -2264,6 +2237,22 @@ today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
 
 ---
 
+### 94. A large TASK: runs as one super task; split it into approved subtasks instead
+**Filed 2026-12-06,** from the owner's answer to Q22 (#10): "yes, the goal is to make tasks
+manageable and not overload context and keep tasks specific, it should be wired in. 'clear
+backlog' is potentially 20 tasks... not 1 super task".
+**Problem:** `lib/task-decomposer.js` (split in B37) has no production caller. A broad
+`TASK:` runs as one model run with one context and one turn budget, however many separate
+jobs it names.
+**Shape:** a `TASK:` whose instructions the heuristic scores complex
+(`analyzeComplexity`) is not run. It is decomposed (one model turn, no tools), and each
+subtask becomes its own TASK message in the APPROVAL QUEUE (source `decomposer`), listed in
+the task's thread; nothing runs until `ASK: approve <id>` / `approve all`. A decomposition
+that fails, or yields one subtask, runs the task as before and says why.
+**Priority:** P2 | **Effort:** M | **Status:** being built
+
+---
+
 ## P3 — Nice to have / uncertain ROI
 
 ### 86. What each agent's runs would cost is logged once per run and summed nowhere
@@ -2335,7 +2324,17 @@ no code reads `permissions` or `denied` at all
 (`grep -rn "\.permissions\|\.denied" --include='*.js' . | grep -v node_modules | grep -v '/tests/'`
 -> nothing). That is a broader finding about the
 registry's permission model and belongs in its own item if it is ever acted on.
-**Priority:** P3 | **Effort:** Low to remove; High to implement | **Status:** open — decision, not work
+**Owner 2026-12-06:** "most are links to click not needing write?" Right for the common case:
+an RFC 8058 one-click unsubscribe is an HTTPS POST of `List-Unsubscribe=One-Click` to the URL
+in the sender's `List-Unsubscribe` header, announced by `List-Unsubscribe-Post`. It needs no
+Gmail scope at all (`gmail.readonly` stays the only one). A `mailto:` unsubscribe needs send
+scope and stays listed for the owner; a link only in the body is a GET to an arbitrary page
+and stays listed too. **The exception to "the bridge never opens a link" (#88), narrow:**
+POST only, only to the header URL of a sender whose `List-Unsubscribe-Post` says One-Click,
+only https, only after the owner records the verdict for that sender (`ASK: sender <id>
+unsubscribe`), once per sender, with no cookies, no redirect followed, and the outcome
+written to the ledger and replied in the thread.
+**Priority:** P3 | **Effort:** Low to remove; High to implement | **Status:** decided 2026-12-06 (one-click POST, approved senders only); being built
 
 ---
 
@@ -2405,7 +2404,37 @@ deploys is the observation.
 I/O there, archive on completion.
 **Effort:** High. **ROI:** probably only audit/compliance.
 
-**Priority:** P3 | **Effort:** High | **Status:** open
+**Owner 2026-12-06:** "minimal noise, perhaps 1 thread in the channel it owns, or in ops - but
+i want less alerts to me honestly - my slack notifications are noise i ignore". Decided: ONE
+THREAD PER TASK, no channel per task (so no exception to never creating channels). The
+task's first post is the parent and everything about it after (deadline warning, run-watch
+alerts, max-turns retry, the result card) is a reply in that thread. **Standing rule for every
+alerting path, from the same answer:** fewer messages that reach the owner; a new path says
+which of his notifications it adds, and prefers a thread reply or a digest line to a new post.
+**Priority:** P3 | **Effort:** Medium | **Status:** decided 2026-12-06 (one thread per task); being built
+
+---
+
+### 95. Bot memory every agent can read: the format is undecided
+**Filed 2026-12-06,** from the owner's answer to Q26 (`#bot-memory`): "all agents should be
+able to read bot memory, and I dont know if a channel is the right format, or a file, or a
+db". **Proposal, nothing built:**
+- **Not a channel.** The bot cannot read channel history it was not polling, Slack retention
+  can drop it, and "every agent can read it" would mean re-reading the channel into every
+  prompt. A channel can MIRROR new memories so the owner sees them; it cannot be the store.
+- **Not a database yet.** `docs/STATE-AND-MEMORY-DESIGN.md` puts a store behind a database
+  when there are concurrent writers or queries across windows; memory today has one writer
+  (the bridge process) and is read whole.
+- **Recommended: one append-only file**, `$WORK_DIR/bot-memory.jsonl` (bind-mounted, so it
+  survives a recreate; gitignored; on the NAS backup path, #42). Each line: when, who wrote it
+  (owner or agent), the fact, and what it supersedes. Every agent READS it: the bridge injects
+  the current facts into each agent's context, as it does bulletins, so an agent with no tools
+  still sees them. Writes: `ASK: remember <fact>` and `ASK: forget <id>` by the owner; an agent
+  proposes a memory into the approval queue, never writes it. `ASK: memory` lists it. The
+  file's shape is the design doc's `event`/`rule` record, so it can move into the database
+  later without changing what agents see.
+- `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
+**Priority:** P3 | **Effort:** M | **Status:** proposed 2026-12-06; awaiting the owner's choice
 
 ---
 
