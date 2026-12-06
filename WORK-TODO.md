@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** closing **#78** on the owner's first button press and filing its remainder as **#93**, those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** building and closing **#89** (prompt times in Toronto time) and **#90** (a deadline kill is a named failed stop) those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** (close sweep at `7ea8afa`) closing **#81**, **#82**, **#83** and **#85** on box evidence read from `#sqtools-ops`, `#sqtools-alerts` and `#secretary-inbox`, and filing **#89**, **#90**, **#91** and **#92** from the same reading, those print **27** open items — **5** P1, **16** P2, **6** P3 — and no duplicate ID.
@@ -476,6 +478,8 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #90 | P3 | **CLOSED 2026-12-06** (built, purged) | — | — | A deadline kill rejects as `deadlineStopError` ("Stopped at its 300s deadline ..."), whether the child dies by the signal or exits 143; the warning says failed. Owner may flip to interrupted. Guard `tests/llm-runner-deadline.test.js` |
 | #91 | P2 | OPEN, filed 2026-12-06 | — | S/M | `lib/nightly-security-review.js` cuts the diff at `MAX_DIFF_CHARS` (50000); on both busy days the review saw docs only |
 | #92 | P2 | OPEN, filed 2026-12-06 | — | S | `scripts/watercooler.js` kickoff/retro was a host cron on the Pi; nothing starts it now, and #14 waits on it |
+| #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
+| #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
@@ -647,7 +651,6 @@ work behind an owner's name, which is the opposite of the point.
 
 **P2 — real gaps, no risk to the running process** (15)
 
-- **#78** — [SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one](#78-sqtools-alerts-reach-the-secretary-but-the-owner-cannot-acknowledge-silence-or-be-nagged-about-one)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
 - **#27** — [A task has write access to the entire live deployment, including every credential — recorded, undecided](#27-a-task-has-write-access-to-the-entire-live-deployment-including-every-credential--recorded-undecided)
@@ -662,6 +665,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#91** — [The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code](#91-the-nightly-audit-cuts-the-diff-at-50-kb-so-on-a-busy-day-it-reviews-the-docs-and-none-of-the-code)
 - **#92** — [The Monday kickoff and Friday retro standups are started by nothing since the Pi died](#92-the-monday-kickoff-and-friday-retro-standups-are-started-by-nothing-since-the-pi-died)
+- **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 
 **P3 — nice to have / uncertain ROI** (5)
 
@@ -1121,93 +1125,6 @@ found no message posted by the form, so there is no evidence the command has eve
 ---
 
 ## P2 — Real gaps, no risk to the running process
-
-### 78. SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one
-**Filed 2026-11-02,** by the change that built the intake (owner request 2026-11-02; the
-requirements are the owner's of 2026-10-02, recorded under "Secretary email intake" in the
-triage section above).
-
-**Built in this item's commit (Addresses #78):** `lib/sqtools-alerts.js` recognises SqTools
-mail (sender in `SQTOOLS_ALERT_SENDERS` and a `[SqTools]` subject) and classifies it from a
-catalogue copied from SqTools' own subject templates (JTPets/SquareDashboardTool `0eef658`,
-`utils/email-notifier.js` and its `sendAlert(` call sites). `lib/sqtools-alert-intake.js`,
-run by `lib/email-check.js` on every successful fetch, takes those emails out of the generic
-rules, records each once by Gmail id in `agents/secretary/memory/sqtools-alerts.json`, posts
-new ones to the secretary's channel with what to do next, and reports a SqTools heartbeat
-older than 26 h. The secretary's briefing context now carries the last day of alerts and
-when the inbox was last read.
-
-**What the generic rules were doing, observed in `#email-monitor-agent` 2026-10-13 to
-2026-11-02:** every "Min Stock Auto-Adjustment" was flagged `urgent/high`, and every "Expiry
-Discount Report" and "Job OK: …" was flagged `vendor_deal/high`, because the keywords
-`urgent`, `discount` and `promo` occur in them. A routine report was the morning's only
-"urgent" item.
-
-**Remaining, in this order:**
-
-1. **The three acknowledgements**, as buttons on the alert post: *silence* (this alert,
-   for good), *nag* (re-post until acted on, on a schedule), *close for the day* (store-day
-   key: `lib/time-format.js` `dayKey(date, STORE_TIME_ZONE)`). Every `action`/`review`
-   record already carries `ack: null` for this. Buttons need Slack Interactivity, the same
-   owner-side app step as #43; an `ASK: ack <id> silence|nag|close` verb in the command table
-   does not, and could come first.
-2. **"Orders not sent" does not exist as a SqTools email.** No `sendAlert(` call site in
-   SqTools at `0eef658` is about unsent purchase orders, so there is nothing for the
-   secretary to read. It is a SqTools change (a new MERCHANT alert), for SqTools' BACKLOG; not yet filed there.
-   When it exists it arrives as `unrecognised` (surfaced for review, never dropped) until
-   it is added to the catalogue. Cycle-count variance does exist: a "Cycle Count Report"
-   with "Discrepancies Found" above 0 is classified `action`.
-3. **Staff visibility**, later, waits on the capability design (#64, #65).
-
-**2026-11-07 — item 1's verb half is BUILT (Addresses #78).** `ASK: ack` in `#claude-bridge`
-lists the alerts waiting on the owner; `ASK: ack <id> silence|nag|close` records the decision
-on the alert's `ack` field (`lib/sqtools-alert-ack.js`). `nag` re-posts the alert on inbox
-checks at most every `SQTOOLS_ALERT_NAG_MS` (default 2 h) until silenced or closed; `close`
-stops it for the Toronto day and a nagged alert resumes the next day. **Reading taken where the
-requirement was silent, for the owner to confirm or change:** an alert nobody acknowledged is
-posted once and never reminded (only `nag` reminds). The alert post now shows each alert's
-short id and the verb. Guard: `tests/sqtools-alert-ack.test.js`. **Left in item 1:** the
-buttons on the post (Slack Interactivity, owner-side, as #43), which would call the same
-`applyAck`. **Unverified until deployed:** a real alert acknowledged from Slack.
-
-**2026-11-07 — item 1's button half is BUILT (Addresses #78).** Each alert post carries a
-row of Silence / Nag me / Close today buttons per alert that needs the owner
-(`lib/sqtools-alert-buttons.js`), routed from the Socket Mode `interactive` seam by
-`bridge-agent.js`, allowlist-gated, and recorded through the verb's own `handleAck`, so the two
-cannot differ. The pressed row is replaced on the post by the outcome. **The owner settled the
-open reading (2026-11-07):** an acknowledged alert is never re-sent, and acknowledgement is per
-occurrence: a new email, or the next backup failure, alerts again even if an identical earlier
-one was acknowledged. The key is the Gmail message id (`seen` and each record's `ack`); nothing
-is keyed by subject or kind. Guard: `tests/sqtools-alert-buttons.test.js`. **Item 1 closes on
-a real press:** buttons need Socket Mode and Interactivity on the Slack app (owner-side, the
-same steps as `/dispatch`, #43), and no press has been observed. Items 2 and 3 remain.
-
-**Unverified:** that the stripped body of a real Cycle Count Report carries the
-`Discrepancies Found: N` text the classifier reads (the test body is synthetic, built from
-SqTools' template). An unreadable body stays at `review`, never at "no discrepancies".
-
-Regenerate the observed misfiling: search `#email-monitor-agent` for `[SqTools]`.
-
-**Close sweep 2026-12-06 (at `7ea8afa`), two observations from `#secretary-inbox`, 2026-11-25 to
-12-06.** Item 1 is still open: every post still carries its buttons, so no press has landed
-(Socket Mode and Interactivity unconfirmed). (a) **The short id shown is often ambiguous.**
-`shortId` is the first 6 characters of the Gmail id (`lib/sqtools-alert-ack.js:38`), and SqTools
-sends its nightly mails within seconds of each other, so they share the prefix: 2026-12-06 09:00
-shows `1a2496` on two different alerts, 2026-11-26 shows `1a215e` on three. `ASK: ack 1a2496
-close` is then refused as ambiguous, so the verb fallback the post advertises does not work for
-exactly the alerts that arrive together. The buttons carry the full id and are unaffected. Fix
-shape: show the shortest prefix that is unique among the alerts in that post (or among open
-alerts). (b) **SqTools subjects the catalogue does not know arrive every day as "need you".**
-"Daily report — JT Pets: Min Stock Auto-Adjustment: N reduced, M increased", "Daily report:
-Loyalty: N new item(s) not in any offer" and "<item> went below zero (-N)" are posted as
-`Unrecognised SqTools alert` (orange, needs the owner) on most days. Unrecognised is the
-designed fallback; the work is adding those subjects to `lib/sqtools-alerts.js` with a severity
-(the Min Stock report was routine in the 2026-11-02 reading above). Regenerate: read
-`#secretary-inbox` for `Unrecognised SqTools alert`.
-
-**Priority:** P2 | **Effort:** M | **Status:** intake built; acknowledgement verb and buttons built 2026-11-07, a real button press not yet observed
-
----
 
 ### 68. The bridge image serves node only, for an estate that is one-third python — and it is not a config edit
 **Filed 2026-09-20,** by the dispatch sent to add python and pip to the image; it stopped
@@ -2436,6 +2353,39 @@ the declaration (the bridge agent's `watercooler` key becomes a real `schedule`,
 crons move onto it), with the retro at 17:00 Friday so story-bot's 18:00 draft follows it.
 Correct `CLAUDE.md` → Team Standup in the same change.
 **Priority:** P2 | **Effort:** S | **Status:** open
+
+---
+
+### 93. SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt
+**Filed 2026-12-06,** carrying what was left of #78 when it closed (the acknowledgement it was
+for works: the owner pressed **Close today** on alert `1a24ba` in `#secretary-inbox`, "Closed for
+today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
+
+1. **The short id shown on the post is often ambiguous.** `shortId` is the first 6 characters
+   of the Gmail id (`lib/sqtools-alert-ack.js:38`), and SqTools sends its nightly mails within
+   seconds of each other, so they share the prefix: 2026-12-06 09:00 shows `1a2496` on two
+   different alerts, 2026-11-26 shows `1a215e` on three. `ASK: ack 1a2496 close` is refused as
+   ambiguous, so the typed fallback the post advertises fails for exactly the alerts that arrive
+   together. The buttons carry the full id and are unaffected. Fix shape: show the shortest
+   prefix that is unique among the open alerts.
+2. **SqTools subjects the catalogue does not know arrive every day as "need you".** "Daily
+   report — JT Pets: Min Stock Auto-Adjustment: N reduced, M increased", "Daily report:
+   Loyalty: N new item(s) not in any offer" and "<item> went below zero (-N)" are posted as
+   `Unrecognised SqTools alert` (orange, needs the owner) on most days. Unrecognised is the
+   designed fallback; the work is adding those subjects to `lib/sqtools-alerts.js` with a
+   severity (the Min Stock report was routine in #78's 2026-11-02 reading). Regenerate: read
+   `#secretary-inbox` for `Unrecognised SqTools alert`.
+3. **"Orders not sent" does not exist as a SqTools email** (owner's ask of 2026-10-02). No
+   `sendAlert(` call site in SqTools at `0eef658` is about unsent purchase orders. It is a
+   SqTools change (a new MERCHANT alert), for SqTools' BACKLOG, not yet filed there; once it
+   exists it arrives here as `unrecognised` until catalogued.
+4. **Staff visibility** of the alerts, later, waits on the capability design
+   (`docs/CAPABILITY-AND-ISOLATION-DESIGN.md`).
+
+**Unverified (from #78):** that the stripped body of a real Cycle Count Report carries the
+`Discrepancies Found: N` text the classifier reads; an unreadable body stays at `review`.
+
+**Priority:** P2 | **Effort:** S (1, 2); 3 is SqTools; 4 waits on a design | **Status:** open
 
 ---
 
