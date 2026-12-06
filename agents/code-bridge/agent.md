@@ -9,6 +9,10 @@ permissions:
   - file-system
   - claude-code
 denied: []
+memory_topics:
+  - owner
+  - bridge
+  - general
 priority: 1
 max_turns: 50
 memory_dir: agents/code-bridge/memory

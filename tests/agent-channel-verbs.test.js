@@ -42,10 +42,20 @@ describe('#64: which verbs run in an agent channel is decided by the table kind'
     expect(decideAgentChannelVerb(text, IDS).action).toBe(action);
   });
 
-  test('every report verb runs and every other kind is refused, enumerated from the table', () => {
+  // Since 2026-12-06 (WORK-TODO #95) a verb the table marks `anyChannel` (remember, forget)
+  // also runs: the owner asked to save a memory from any bot channel. The rule is still read
+  // from the table, so a mutating verb without the flag stays refused.
+  test('every report or anyChannel verb runs and every other verb is refused, enumerated from the table', () => {
     for (const [verb, entry] of Object.entries(COMMANDS)) {
-      expect(decideAgentChannelVerb(verb, IDS).action).toBe(entry.kind === 'report' ? 'run' : 'refuse');
+      const runs = entry.kind === 'report' || entry.anyChannel === true;
+      expect(decideAgentChannelVerb(verb, IDS).action).toBe(runs ? 'run' : 'refuse');
     }
+  });
+
+  test('anyChannel is held only by remember and forget (negative control: lock stays refused)', () => {
+    expect(Object.keys(COMMANDS).filter(v => COMMANDS[v].anyChannel === true).sort()).toEqual(['forget', 'remember']);
+    expect(decideAgentChannelVerb('remember', IDS).action).toBe('run');
+    expect(decideAgentChannelVerb('lock', IDS).action).toBe('refuse');
   });
 
   test('the refusal lists exactly the read-only verbs, generated from the table', () => {

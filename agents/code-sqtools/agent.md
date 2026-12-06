@@ -9,6 +9,10 @@ permissions:
   - file-system
   - claude-code
 denied: []
+memory_topics:
+  - owner
+  - sqtools
+  - general
 priority: 1
 max_turns: 50
 memory_dir: agents/code-sqtools/memory
