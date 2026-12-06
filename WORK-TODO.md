@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** building and closing **#94** (a complex TASK: split into approved subtasks) those print **21** open items — **4** P1, **11** P2, **6** P3 — and no duplicate ID.
+
 On **2026-12-06** recording the owner's answers (closing **#41** on his word, filing **#94** and **#95**) those print **22** open items — **4** P1, **12** P2, **6** P3 — and no duplicate ID.
 
 On **2026-12-06** building and closing **#92** (the standups scheduled in the bridge) those print **21** open items — **5** P1, **11** P2, **5** P3 — and no duplicate ID.
@@ -487,8 +489,8 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #91 | P2 | **CLOSED 2026-12-06** | — | S/M | `lib/diff-parts.js`: per-file parts, code first, one turn per part, coverage and deterministic checks written by code; `tests/diff-parts.test.js` runs the real reviewRepo on a repo where the old slice held no code |
 | #92 | P2 | **CLOSED 2026-12-06** | — | S | deterministic tasks `watercooler-kickoff`/`watercooler-retro` scheduled from the bridge agent's `schedules:` map; `ASK: kickoff standup` now runs a kickoff; `tests/standup-schedule.test.js` |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
-| #94 | P2 | OPEN, filed 2026-12-06 | — | M | Owner (Q22): wire the decomposer; a large TASK: becomes subtasks in the approval queue |
-| #95 | P3 | Proposed 2026-12-06 | OD | M | Owner (Q26): every agent reads bot memory; format proposed (append-only file, injected) |
+| #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
+| #95 | P3 | Being built 2026-12-06 | — | L | Owner (Q26): bot memory as a Markdown vault on the NAS; topic notes, map, word index, dedup, suggested saves |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
@@ -658,7 +660,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 - **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (12)
+**P2 — real gaps, no risk to the running process** (11)
 
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
@@ -671,7 +673,6 @@ work behind an owner's name, which is the opposite of the point.
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
-- **#94** — [A large TASK: runs as one super task; split it into approved subtasks instead](#94-a-large-task-runs-as-one-super-task-split-it-into-approved-subtasks-instead)
 
 **P3 — nice to have / uncertain ROI** (6)
 
@@ -2236,20 +2237,6 @@ today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
 **Priority:** P2 | **Effort:** S (1, 2); 3 is SqTools; 4 waits on a design | **Status:** open
 
 ---
-
-### 94. A large TASK: runs as one super task; split it into approved subtasks instead
-**Filed 2026-12-06,** from the owner's answer to Q22 (#10): "yes, the goal is to make tasks
-manageable and not overload context and keep tasks specific, it should be wired in. 'clear
-backlog' is potentially 20 tasks... not 1 super task".
-**Problem:** `lib/task-decomposer.js` (split in B37) has no production caller. A broad
-`TASK:` runs as one model run with one context and one turn budget, however many separate
-jobs it names.
-**Shape:** a `TASK:` whose instructions the heuristic scores complex
-(`analyzeComplexity`) is not run. It is decomposed (one model turn, no tools), and each
-subtask becomes its own TASK message in the APPROVAL QUEUE (source `decomposer`), listed in
-the task's thread; nothing runs until `ASK: approve <id>` / `approve all`. A decomposition
-that fails, or yields one subtask, runs the task as before and says why.
-**Priority:** P2 | **Effort:** M | **Status:** being built
 
 ---
 

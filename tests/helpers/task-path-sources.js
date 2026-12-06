@@ -58,7 +58,7 @@ function hubBody(src = fs.readFileSync(HUB_PATH, 'utf8')) {
  * of processTask is missing here.
  */
 const SPOKES = [
-    'task-state-gate', 'task-memory-record', 'task-workspace', 'task-prompt',
+    'task-state-gate', 'task-memory-record', 'task-split', 'task-workspace', 'task-prompt',
     'task-llm-run', 'task-outcome', 'task-followups',
 ];
 const SPOKE_FILES = Object.fromEntries(SPOKES.map((n) => [n, path.join(ROOT, 'lib', `${n}.js`)]));
