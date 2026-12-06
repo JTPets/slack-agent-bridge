@@ -116,13 +116,18 @@ describe('onDispatched: an immediate poll after a post', () => {
 });
 
 describe('bridge-agent.js wires both', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+  // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the root hands the poll set to
+  // lib/socket-routing.js, which builds the submission handler.
+  const { partSource } = require('./helpers/bridge-sources');
+  const root = partSource('bridge-agent');
+  const src = partSource('socket-routing');
   test('the poll set is the watched set, and a post triggers pollNow', () => {
-    expect(src).toMatch(/watchedChannels:\s*\(\)\s*=>\s*channelsToPoll/);
+    expect(root).toMatch(/watchedChannels:\s*\(\)\s*=>\s*channelsToPoll/);
+    expect(src).toMatch(/\n\s*watchedChannels,\n/);
     expect(src).toMatch(/onDispatched:\s*\(\)\s*=>\s*pollNow\('dispatch'\)/);
   });
   test('the fixed bridge-channel target is gone from the submission handler', () => {
-    const wiring = src.slice(src.indexOf('handleViewSubmission(envelope'), src.indexOf('.then((handle)'));
+    const wiring = src.slice(src.indexOf('handleViewSubmission(envelope'), src.indexOf('onMessageSignal:'));
     expect(wiring.length).toBeGreaterThan(100);
     expect(wiring).not.toMatch(/bridgeChannel/);
   });

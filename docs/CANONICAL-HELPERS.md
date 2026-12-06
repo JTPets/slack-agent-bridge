@@ -363,7 +363,7 @@ grep -rnE "function truncate|\.slice\(0, *[0-9]{3,4}\)" --include='*.js' . \
 
 | Site | Limit | Strategy |
 |------|-------|----------|
-| `bridge-agent.js:399` `truncate` | 3500 default | head only |
+| `lib/text-truncate.js` `truncate` (ASK: answers; in `bridge-agent.js` until 2026-12-06, WORK-TODO #10) | 3500 default | **head + tail** of `max/2 - 30` each with a marker (this row said "head only" until 2026-12-06, which was wrong) |
 | `lib/notify-owner-tasks.js:30` `truncateMiddle` (taskFailed's ops text and taskCompleted's summary; two copies until 2026-11-25, B38) | 3500 | **head 1750 + tail 1750** with a marker |
 | `lib/notify-owner-tasks.js:63` | 200 | head + `...` |
 | `lib/llm-errors.js:111`, `lib/llm-adapter-claude.js:156` | 2000 | head |

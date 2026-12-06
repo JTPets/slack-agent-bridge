@@ -12,24 +12,26 @@
  * `restart: unless-stopped`. The fix marks the message processed between the
  * enqueue and the run. A kill cannot reach into processTask's `finally`, and it
  * cannot reach code after `await currentTaskPromise`, so the mark has to precede
- * the run. This suite reads the poll loop's TASK: branch from bridge-agent.js's own
- * source, because the property is an ordering and no mocked run can observe it.
+ * the run. This suite reads the poll loop's TASK: branch from its own source
+ * (lib/poll-task-intake.js since 2026-12-06), because the property is an ordering and no mocked run can observe it.
  */
 
-const fs = require('fs');
-const path = require('path');
+const { functionBody } = require('./helpers/task-path-sources');
+const { partSource } = require('./helpers/bridge-sources');
 
-const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the TASK: branch moved out of bridge-agent.js's
+// poll loop into lib/poll-task-intake.js intakeTask, which the sweep calls only for a
+// TASK: that passed the dedup checks (lib/poll-sweep.js handleMessage, read below).
+const SOURCE = partSource('poll-task-intake');
+const SWEEP = partSource('poll-sweep');
 
-/** The TASK: branch, from the admitting dedup check to the run's await. */
+/** The TASK: branch: intakeTask's body, split at the processTask call. */
 function taskBranch(src) {
-    const start = src.indexOf('if (runsAsTask && !alreadyProcessed(msg)');
-    if (start < 0) return null;
-    const end = src.indexOf('await currentTaskPromise;', start);
-    if (end < 0) return null;
-    // Include the rest of the branch up to its `continue;` so a late mark is visible.
-    const close = src.indexOf('continue;\n        }', end);
-    return { pre: src.slice(start, end), post: src.slice(end, close < 0 ? end + 1500 : close) };
+    const body = functionBody(src, 'intakeTask');
+    if (!body) return null;
+    const run = body.indexOf('processTask(msg');
+    if (run < 0) return null;
+    return { pre: body.slice(0, run), post: body.slice(run) };
 }
 
 /** Violations of "marked after the enqueue, before the run, and not only after it". */
@@ -38,32 +40,21 @@ function check(src) {
     if (!b) return ['TASK: branch not found'];
     const out = [];
     const enqueueIdx = b.pre.indexOf('queue.enqueue(');
-    const runIdx = b.pre.indexOf('processTask(msg');
-    // the drain refusal's own mark sits before the enqueue; look only after it
+    // the drain refusal marks inside lib/dispatch-drain.js; look only after the enqueue
     const markIdx = enqueueIdx < 0 ? -1 : b.pre.indexOf('markTaskProcessed(msg.ts)', enqueueIdx);
     if (enqueueIdx < 0) out.push('no enqueue in the TASK: branch');
-    if (runIdx < 0) out.push('no processTask call in the TASK: branch');
     if (markIdx < 0) out.push('message is not marked processed between enqueue and run');
-    else if (runIdx >= 0 && markIdx > runIdx) out.push('message is marked processed after the run starts');
     return out;
 }
 
 describe('the guard detects what it claims to (negative controls)', () => {
-    test('a mark only after the await is reported', () => {
+    test('a mark only after the run is reported', () => {
         const mutated = SOURCE
-            .replace(/\n\s*markTaskProcessed\(msg\.ts\);\n(\s*isRunning = true;)/, '\n$1')
-            .replace('currentTaskPromise = null;\n\n          isRunning = false;',
-                'currentTaskPromise = null;\n\n          isRunning = false;\n          markTaskProcessed(msg.ts);');
+            .replace(/\n\s*markTaskProcessed\(msg\.ts\);\n/, '\n')
+            .replace(/(processTask\(msg, channelId, queuedTask\.id, channelAgentConfig\)\);\n)/,
+                '$1    markTaskProcessed(msg.ts);\n');
         expect(mutated).not.toBe(SOURCE);
         expect(check(mutated)).toContain('message is not marked processed between enqueue and run');
-    });
-
-    test('a mark moved below the processTask call is reported', () => {
-        const mutated = SOURCE
-            .replace(/\n\s*markTaskProcessed\(msg\.ts\);\n(\s*isRunning = true;)/, '\n$1');
-        const withLate = mutated.replace(/(currentTaskPromise = processTask\(msg, channelId[^\n]*\n)/,
-            '$1          markTaskProcessed(msg.ts);\n');
-        expect(check(withLate).length).toBeGreaterThan(0);
     });
 
     test('a source with no TASK: branch is reported, not passed', () => {
@@ -71,14 +62,21 @@ describe('the guard detects what it claims to (negative controls)', () => {
     });
 });
 
-describe('bridge-agent.js marks a TASK: message processed before running it', () => {
+describe('the poll loop marks a TASK: message processed before running it', () => {
     test('the mark sits between the enqueue and processTask', () => {
         expect(check(SOURCE)).toEqual([]);
     });
 
-    test('the run is still awaited inside the branch (the slice is the real branch)', () => {
+    test('the branch is the real one: drain first, the run awaited, the channel agent passed', () => {
         const b = taskBranch(SOURCE);
-        expect(b.pre).toContain('drainStateForDispatch()');
-        expect(b.pre).toContain('currentTaskPromise = processTask(msg, channelId, queuedTask.id, channelAgentConfig)');
+        expect(b.pre).toContain('dispatchDrain.refuseTaskForPendingUpdate(');
+        expect(b.pre.indexOf('refuseTaskForPendingUpdate(')).toBeLessThan(b.pre.indexOf('queue.enqueue('));
+        expect(b.pre).toMatch(/await runTracked\(runState, \(\) => $/);
+        expect(b.post).toMatch(/^processTask\(msg, channelId, queuedTask\.id, channelAgentConfig\)\);/);
+    });
+
+    test('the sweep reaches the branch only for a TASK: not already processed', () => {
+        expect(SWEEP).toMatch(/if \(runsAsTask && fresh\(msg\)\) \{\s*await deps\.intakeTask\(msg, channelInfo\);/);
+        expect(SWEEP).toMatch(/const fresh = \(msg\) => !alreadyProcessed\(msg\) && !state\.isTaskProcessed\(msg\.ts\);/);
     });
 });

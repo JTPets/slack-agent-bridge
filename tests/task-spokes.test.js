@@ -99,6 +99,29 @@ describe('lib/task-outcome.js', () => {
         expect(row.delivery.delivered).toBe(true);
         expect(row.error).not.toContain('xoxb-123456789012');
     });
+
+    test('regression (2026-12-06): an already-done task writes its terminal row with the verdict', async () => {
+        // It used to post and return with the row still `running`, which refuses the next
+        // task's start (#72) and defers a self-update until the staleness rule ages it out.
+        quiet();
+        const { reportAlreadyDone } = require('../lib/task-outcome');
+        const queue = useTempQueue();
+        const id = enqueue(queue);
+        queue.markRunning(id);
+        const reactions = [];
+        const run = baseRun(id);
+        await reportAlreadyDone(run, 'already there', {
+            postToOps: async () => false,
+            react: async (...a) => reactions.push(a),
+            emojiDone: 'white_check_mark',
+        });
+        const row = JSON.parse(fs.readFileSync(queue.queueFile, 'utf8')).find((r) => r.id === id);
+        expect(row.status).toBe('completed');
+        expect(row.delivery.delivered).toBe(false);
+        expect(queue.getRunning()).toBeFalsy();
+        expect(reactions).toHaveLength(1);
+        expect(run.taskSuccess).toBe(true);
+    });
 });
 
 describe('lib/task-followups.js', () => {

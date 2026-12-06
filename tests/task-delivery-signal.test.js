@@ -77,7 +77,7 @@ function extractRegions(src, hub = hubSource) {
     expect(interrupted).not.toBeNull();
     expect(success).not.toBeNull();
     expect(failure).not.toBeNull();
-    const finallyStart = hub.indexOf('\n  } finally {');
+    const finallyStart = hub.indexOf('\n    } finally {');
     expect(finallyStart).toBeGreaterThan(-1);
     return { body: src, interrupted, success, failure, cleanup: hub.slice(finallyStart) };
 }
@@ -208,7 +208,7 @@ describe('the delivery of a task result precedes the record that it finished', (
             expect(r).not.toMatch(/taskLock\.release\(|releaseTaskLock\(/);
         }
         // Every ending is awaited inside the try/catch, i.e. before the finally.
-        const fin = hubSource.indexOf('\n  } finally {');
+        const fin = hubSource.indexOf('\n    } finally {');
         for (const ending of ['deliverCompleted(', 'deliverFailure(', 'deliverInterrupted(']) {
             const at = hubSource.indexOf(`await ${ending}`);
             expect(at).toBeGreaterThan(-1);

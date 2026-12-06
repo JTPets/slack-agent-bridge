@@ -201,8 +201,9 @@ describe('routing', () => {
     });
 
     test('bridge-agent.js routes a press here and everything else to the dispatch handler', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
-        const seam = src.slice(src.indexOf('onInteractive:'), src.indexOf('.then((handle)'));
+        // lib/socket-routing.js since 2026-12-06 (WORK-TODO #10).
+        const src = require('./helpers/bridge-sources').partSource('socket-routing');
+        const seam = src.slice(src.indexOf('onInteractive:'), src.indexOf('onMessageSignal:'));
         expect(seam).toMatch(/sqtoolsAlertButtons\.isAckAction\(/);
         expect(seam).toMatch(/sqtoolsAlertButtons\.handleAckAction\(envelope, \{\s*isAuthorized: isUserAuthorized/);
         expect(seam).toMatch(/: handleViewSubmission\(envelope/);

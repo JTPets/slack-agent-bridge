@@ -444,15 +444,28 @@ describe('Google Calendar integration', () => {
 // caught all errors and only logged them — no Slack post. Verify the source now
 // posts to OPS_CHANNEL on failure.
 describe('processConversation error reporting regression', () => {
-    test('bridge-agent.js processConversation catch block posts to ops channel on failure', () => {
-        const bridgeSrc = fs.readFileSync(
-            path.join(__dirname, '../bridge-agent.js'),
-            'utf8'
-        );
-        // The catch block must include a postMessage call to OPS_CHANNEL
-        expect(bridgeSrc).toMatch(/ASK handler failed.*OPS_CHANNEL|postMessage[\s\S]{0,200}OPS_CHANNEL[\s\S]{0,200}ASK handler failed/);
-        // The old "do not post to ops channel" comment must be gone
-        expect(bridgeSrc).not.toContain('Log errors but do not post to ops channel');
+    test('processConversation posts to the ops channel when answering throws', async () => {
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): processConversation is
+        // lib/conversation.js; this drives the real hub instead of reading its source.
+        const { createProcessConversation } = require('../lib/conversation');
+        const posts = [];
+        const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const processConversation = createProcessConversation({
+                slack: { chat: { postMessage: async (args) => { posts.push(args); return { ok: true }; } } },
+                bridgeAgent: { id: 'bridge' }, bridgeChannel: 'C0BRIDGE', opsChannel: 'C0OPS',
+                knownAgentIds: () => { throw new Error('registry exploded'); },
+            });
+            await expect(processConversation({ ts: '1.2', text: 'ASK: status', user: 'U1' }, 'C0AGENT', { id: 'secretary' }))
+                .resolves.toBeUndefined();
+        } finally {
+            errSpy.mockRestore();
+        }
+        expect(posts).toHaveLength(1);
+        expect(posts[0].channel).toBe('C0OPS');
+        expect(posts[0].text).toMatch(/\[secretary\] ASK handler failed \(msg 1\.2\): registry exploded/);
+        const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'conversation.js'), 'utf8');
+        expect(src).not.toContain('Log errors but do not post to ops channel');
     });
 });
 
@@ -466,19 +479,19 @@ describe('processConversation error reporting regression', () => {
 describe('LLM fallback is actually wired in', () => {
     const fs = require('fs');
     const path = require('path');
-    const bridgeAgentSource = fs.readFileSync(
-        path.join(__dirname, '..', 'bridge-agent.js'),
-        'utf8'
-    );
+    // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the ASK: entry point is
+    // lib/conversation-answer.js; "bridge-agent.js" below means the root and every part.
+    const bridgeAgentSource = require('./helpers/bridge-sources').bridgeSource();
+    const askAnswerSource = require('./helpers/bridge-sources').partSource('conversation-answer');
 
     test('runWithFallback is exported by lib/llm-runner.js', () => {
         const llmRunner = require('../lib/llm-runner');
         expect(typeof llmRunner.runWithFallback).toBe('function');
     });
 
-    test('bridge-agent.js imports runWithFallback', () => {
-        expect(bridgeAgentSource).toMatch(
-            /const \{[^}]*\brunWithFallback\b[^}]*\} = require\('\.\/lib\/llm-runner'\);/
+    test('the ASK: entry point imports runWithFallback', () => {
+        expect(askAnswerSource).toMatch(
+            /const \{[^}]*\brunWithFallback\b[^}]*\} = require\('\.\/llm-runner'\);/
         );
     });
 
@@ -496,6 +509,7 @@ describe('LLM fallback is actually wired in', () => {
         const taskRun = fs.readFileSync(path.join(__dirname, '..', 'lib', 'task-llm-run.js'), 'utf8');
         const count = (src) => (src.match(/await runWithFallback\(prompt, \{/g) || []).length;
         expect(count(bridgeAgentSource)).toBe(1);
+        expect(count(askAnswerSource)).toBe(1);
         expect(count(taskRun)).toBe(1);
         expect(bridgeAgentSource).toMatch(/await runTaskLlm\(run, built\.prompt, cwd, deps\)/);
     });

@@ -126,7 +126,8 @@ describe('negative controls: the measurement sees what it forbids', () => {
     test('the live measurement reads the real file: at a lower bar it finds the processTask hub', () => {
         // With nothing declared, the live check above is "this list is empty", which a
         // measurement that parsed nothing would also satisfy.
-        const src = fs.readFileSync(path.join(ROOT, 'bridge-agent.js'), 'utf8');
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the hub moved to lib/process-task.js.
+        const src = fs.readFileSync(path.join(ROOT, 'lib', 'process-task.js'), 'utf8');
         const names = longFunctions(src, 60).map((f) => f.name);
         expect(names).toEqual(expect.arrayContaining(['processTask']));
         expect(longFunctions(src).map((f) => f.name)).not.toContain('processTask');

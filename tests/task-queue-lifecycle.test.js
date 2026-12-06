@@ -26,13 +26,14 @@ const os = require('os');
 
 const { assemblyFiles, pm2Literals } = require('./helpers/task-queue-sources');
 
-const BRIDGE_AGENT_PATH = path.join(__dirname, '..', 'bridge-agent.js');
 // LOGIC CHANGE 2026-11-25 (WORK-TODO #10, B36): processTask is a hub. Its `running`
 // transition is lib/task-state-gate.js beginTask's, and each ending's terminal write is
 // an `endTask('<write>', ...)` in lib/task-outcome.js. The lifecycle is read from there.
 const { functionBody, hubBody, spokeSource } = require('./helpers/task-path-sources');
-const bridgeSource = fs.readFileSync(BRIDGE_AGENT_PATH, 'utf8');
-const source = { hub: hubBody(bridgeSource), gate: spokeSource('task-state-gate'), outcome: spokeSource('task-outcome') };
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the poll loop's enqueue is lib/poll-task-intake.js
+// and the hub lib/process-task.js, both parts of the old bridge-agent.js.
+const bridgeSource = require('./helpers/bridge-sources').bridgeSource();
+const source = { hub: hubBody(), gate: spokeSource('task-state-gate'), outcome: spokeSource('task-outcome') };
 
 // The WRITE surface — read-only accessors excluded; this is the state machine. A direct
 // queue call, or the middleware's terminal write naming its method.
@@ -65,7 +66,7 @@ function extractLifecycle(src) {
     expect(hub).toBeTruthy();
     const begin = hub.indexOf('await beginTask(');
     expect(begin).toBeGreaterThan(-1);
-    expect(begin).toBeLessThan(hub.indexOf('\n  try {'));
+    expect(begin).toBeLessThan(hub.indexOf('\n    try {'));
 
     const beginBody = functionBody(src.gate, 'beginTask');
     const interrupted = functionBody(src.outcome, 'deliverInterrupted');

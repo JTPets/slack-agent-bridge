@@ -18,7 +18,6 @@ const path = require('path');
 const { isBareCommand } = require('../lib/command-router');
 const { isNaturalConversationMessage } = require('../lib/task-parser');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
 const IDS = ['secretary', 'bridge'];
 
 describe('isBareCommand: narrow on purpose', () => {
@@ -60,25 +59,35 @@ describe('#64: which verbs run in an agent channel is decided by the table kind'
 });
 
 describe('processConversation wiring for a bare verb in an agent channel', () => {
-  const start = SRC.indexOf('async function processConversation(');
-  const fn = SRC.slice(start, SRC.indexOf('\n}\n', start));
-  const branch = fn.slice(fn.indexOf('} else if (agentChannelVerb.action) {'), fn.indexOf('return;', fn.indexOf('} else if (agentChannelVerb.action) {')));
+  // Since 2026-12-06 (WORK-TODO #10) the verb step is lib/conversation-commands.js
+  // answerCommand, which the processConversation hub (lib/conversation.js) calls first.
+  const { partSource } = require('./helpers/bridge-sources');
+  const CMD = partSource('conversation-commands');
+  const HUB = partSource('conversation');
+  const fn = CMD.slice(CMD.indexOf('async function answerCommand('));
+  const branch = fn.slice(fn.indexOf('const agentChannelVerb = '), fn.indexOf('return true;', fn.indexOf('const agentChannelVerb = ')));
 
-  test('the agent-channel branch is the else of the bridge-channel router gate', () => {
-    expect(fn).toMatch(/const agentChannelVerb = sourceChannel === BRIDGE_CHANNEL \? \{ action: null \}\s*: decideAgentChannelVerb\(questionText, knownAgentIds\(\)\);/);
-    expect(fn).toMatch(/if \(sourceChannel === BRIDGE_CHANNEL\) \{\s*const routed = await commandRouter\.runCommand/);
-    expect(branch.length).toBeGreaterThan(0);
+  test('the agent-channel branch is reached only outside the bridge channel', () => {
+    expect(fn).toMatch(/if \(sourceChannel === bridgeChannel\) \{\s*const routed = await commandRouter\.runCommand/);
+    // The bridge-channel branch always returns, so the agent-channel decision is its else.
+    const bridgeBranch = fn.slice(fn.indexOf('if (sourceChannel === bridgeChannel) {'), fn.indexOf('const agentChannelVerb = '));
+    expect(bridgeBranch).toMatch(/return true;\s*\}\s*$/);
+    expect(branch).toMatch(/^const agentChannelVerb = decideAgentChannelVerb\(questionText, ctx\.knownAgentIds\(\)\);/);
+    expect(branch).toMatch(/if \(!agentChannelVerb\.action\) return false;/);
   });
 
   test('a read-only verb runs with the CHANNEL agent; anything else gets the refusal', () => {
-    expect(branch).toMatch(/if \(agentChannelVerb\.action === 'run'\) \{\s*const routed = await commandRouter\.runCommand\(questionText, \{\s*slack, agent: currentAgent,/);
-    expect(branch).toMatch(/replyText = describeVerbRefusal\(verb, BRIDGE_CHANNEL\)/);
+    expect(branch).toMatch(/if \(agentChannelVerb\.action === 'run'\) \{\s*const routed = await commandRouter\.runCommand\(questionText, \{\s*slack, agent: ctx\.currentAgent,/);
+    expect(branch).toMatch(/replyText = describeVerbRefusal\(verb, bridgeChannel\)/);
     expect(branch).not.toMatch(/onActivationChanged|slackClient/);
   });
 
   test('it posts and returns before any LLM call', () => {
-    expect(branch).not.toMatch(/runWithFallback|runLLM/);
-    expect(fn.search(/runWithFallback\(/)).toBeGreaterThan(fn.indexOf('} else if (agentChannelVerb.action) {'));
+    expect(CMD).not.toMatch(/runWithFallback|runLLM/);
+    const verbStep = HUB.indexOf('await answerCommand(');
+    expect(verbStep).toBeGreaterThan(-1);
+    expect(HUB.indexOf('await answerWithModel(')).toBeGreaterThan(verbStep);
+    expect(HUB.slice(verbStep, verbStep + 400)).toMatch(/\}\)\) return;/);
   });
 });
 
@@ -92,10 +101,12 @@ describe('#49: a bot message is never natural conversation', () => {
   });
 
   test('the natural path in poll has no bot exemption', () => {
-    const start = SRC.indexOf('if (config.NATURAL_CONVERSATION_MODE &&');
-    const branch = SRC.slice(start, SRC.indexOf('continue;', SRC.indexOf('processConversation(', start)));
+    // The poll sweep's message step (lib/poll-sweep.js since 2026-12-06, WORK-TODO #10).
+    const SWEEP = require('./helpers/bridge-sources').partSource('poll-sweep');
+    const start = SWEEP.indexOf('if (deps.naturalMode &&');
+    const branch = SWEEP.slice(start, SWEEP.indexOf("return 'handled';", SWEEP.indexOf('processConversation(', start)));
     expect(start).toBeGreaterThan(0);
-    expect(branch).toMatch(/if \(!isUserAuthorized\(msg\.user\)\) \{/);
+    expect(branch).toMatch(/if \(!deps\.isUserAuthorized\(msg\.user\)\) \{/);
     expect(branch).not.toMatch(/isBotMessage/);
   });
 });
@@ -136,11 +147,13 @@ describe('#49: natural conversation only where the agent can write nothing', () 
   });
 
   test('the poll loop consults the verdict before processConversation, and skips with the reason', () => {
-    const start = SRC.indexOf('if (config.NATURAL_CONVERSATION_MODE &&');
-    const branch = SRC.slice(start, SRC.indexOf('continue;', SRC.indexOf('processConversation(', start)));
+    // The poll sweep's message step (lib/poll-sweep.js since 2026-12-06, WORK-TODO #10).
+    const SWEEP = require('./helpers/bridge-sources').partSource('poll-sweep');
+    const start = SWEEP.indexOf('if (deps.naturalMode &&');
+    const branch = SWEEP.slice(start, SWEEP.indexOf("return 'handled';", SWEEP.indexOf('processConversation(', start)));
     const verdictAt = branch.indexOf('naturalConversationVerdict(channelAgentConfig)');
     expect(verdictAt).toBeGreaterThan(0);
     expect(verdictAt).toBeLessThan(branch.indexOf('processConversation('));
-    expect(branch).toMatch(/if \(!natural\.allowed\) \{\s*console\.log\(`[^`]*\$\{natural\.reason\}`\);\s*continue;/);
+    expect(branch).toMatch(/if \(!natural\.allowed\) \{\s*console\.log\(`[^`]*\$\{natural\.reason\}`\);\s*return 'handled';/);
   });
 });

@@ -459,7 +459,15 @@ describe('the command seam', () => {
 });
 
 describe('the wiring in bridge-agent.js', () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the root starts the socket; the four
+    // seam handlers are built by lib/socket-routing.js and graceful shutdown is
+    // lib/graceful-shutdown.js. `source` is every bridge part, `root` the root alone
+    // and `seam` the handler builder.
+    const { partSource, bridgeSource } = require('./helpers/bridge-sources');
+    const source = bridgeSource();
+    const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const root = strip(partSource('bridge-agent'));
+    const seamCode = strip(partSource('socket-routing'));
     // Comments in this file legitimately name startSocketMode when explaining the
     // ordering rule. Strip them, so prose about a call is never counted as one —
     // the same reason tests/no-shell-execution.test.js strips before it scans.
@@ -480,8 +488,8 @@ describe('the wiring in bridge-agent.js', () => {
         // The ordering IS the additivity guarantee. If a future edit moves the socket
         // ahead of the poll loop, an unreachable Slack delays the only path a task can
         // arrive on — and the task that would fix it cannot be dispatched.
-        const pollArmed = code.indexOf('setInterval(poll, POLL_INTERVAL);');
-        const socketStarted = code.search(/[^.\w]startSocketMode\s*\(/);
+        const pollArmed = root.indexOf('setInterval(poll, POLL_INTERVAL);');
+        const socketStarted = root.search(/[^.\w]startSocketMode\s*\(/);
         expect(pollArmed).toBeGreaterThan(-1);
         expect(socketStarted).toBeGreaterThan(pollArmed);
     });
@@ -492,22 +500,23 @@ describe('the wiring in bridge-agent.js', () => {
         // is unchanged and is what the regex asserts: the result is consumed with
         // .then(), never awaited, so startup cannot block on the connection.
         expect(code).not.toMatch(/await\s+startSocketMode\s*\(/);
-        expect(source).toMatch(/startSocketMode\(\{[\s\S]*?\n\s*\}\)\s*\n\s*\.then\(/);
+        expect(root).toMatch(/startSocketMode\(buildSocketHandlers\(\{[\s\S]*?\n\s*\}\)\)\s*\n\s*\.then\(/);
         expect(source).toMatch(/\.catch\(\(socketErr\)/);
     });
 
     test('both halves of the command seam are attached, not just the command', () => {
         // A slash command that opens a modal is inert without the interactive half:
         // the operator submits the form and nothing ever acknowledges it.
-        expect(code).toMatch(/onSlashCommand:\s*\(envelope\)\s*=>/);
-        expect(code).toMatch(/onInteractive:\s*\(envelope\)\s*=>/);
-        expect(source).toMatch(/require\('\.\/lib\/dispatch-command'\)/);
+        expect(seamCode).toMatch(/onSlashCommand:\s*\(envelope\)\s*=>/);
+        expect(seamCode).toMatch(/onInteractive:\s*\(envelope\)\s*=>/);
+        expect(seamCode).toMatch(/require\('\.\/dispatch-command'\)/);
     });
 
     test('the seam reuses the poll loop\u2019s allowlist rather than a second check', () => {
         // The gate has to be here: the composed task is posted AS THE BOT, and the
         // poll loop lets a bot post through without an allowlist check.
-        const seam = code.slice(code.indexOf('startSocketMode({'));
+        const seam = seamCode;
+        expect(root).toMatch(/startSocketMode\(buildSocketHandlers\(\{\s*slack, isUserAuthorized,/);
         expect(seam).toMatch(/isAuthorized:\s*isUserAuthorized/);
         // LOGIC CHANGE 2026-11-07 (WORK-TODO #78): three handlers now sit on the seam
         // (the slash command, the dispatch submission, the SqTools alert buttons), each
@@ -521,14 +530,15 @@ describe('the wiring in bridge-agent.js', () => {
     });
 
     test('the composed task is POSTED, not handed to the task path directly', () => {
-        const seam = code.slice(code.indexOf('startSocketMode({'));
+        const seam = seamCode;
         // LOGIC CHANGE 2026-11-25 (WORK-TODO #81): posted through the bot task ledger, still a post.
         expect(seam).toMatch(/postMessage:\s*\(args\)\s*=>\s*botTaskLedger\.postBridgeTask\(slack/);
         // LOGIC CHANGE 2026-10-04 (WORK-TODO #46): this line asserted a fixed
         // `bridgeChannel: BRIDGE_CHANNEL` target, which was the defect #46 records. The
         // target is now the invoking channel, checked against the poll set.
-        expect(seam).toMatch(/watchedChannels:\s*\(\)\s*=>\s*channelsToPoll/);
-        expect(seam).not.toMatch(/bridgeChannel:/);
+        expect(root).toMatch(/watchedChannels:\s*\(\)\s*=>\s*channelsToPoll/);
+        expect(seam).toMatch(/\n\s*watchedChannels,\n/);
+        expect(seam).not.toMatch(/bridgeChannel/);
         expect(seam).not.toMatch(/processTask/);
     });
 
@@ -576,13 +586,42 @@ describe('the wiring in bridge-agent.js', () => {
     });
 
 
-    test('graceful shutdown closes the connection when one is open, but is not held open by it', () => {
-        // Stopping matters so a deliberate shutdown is not reported as an outage.
-        expect(code).toMatch(/socketMode\s*&&\s*typeof socketMode\.stop === 'function'/);
-        expect(code).toMatch(/socketMode\.stop\(\)/);
-        // Bounded matters more: a wedged WebSocket must not stall SIGTERM handling,
-        // which runs before the ops post and before the wait for a running task.
-        expect(code).toMatch(/Promise\.race\(\[\s*socketMode\.stop\(\),/);
-        expect(code).toMatch(/SOCKET_STOP_TIMEOUT_MS/);
+    test('graceful shutdown closes the connection when one is open, but is not held open by it', async () => {
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): behaviour of the real
+        // lib/graceful-shutdown.js rather than its source text.
+        const { createGracefulShutdown, SOCKET_STOP_TIMEOUT_MS } = require('../lib/graceful-shutdown');
+        jest.useFakeTimers();
+        try {
+            // Stopping matters so a deliberate shutdown is not reported as an outage.
+            const stop = jest.fn(() => new Promise(() => {})); // a wedged WebSocket
+            const exit = jest.fn();
+            const posts = [];
+            const shutdown = createGracefulShutdown({
+                runState: { shuttingDown: false, isRunning: false },
+                stopScheduler: () => {},
+                socketMode: () => ({ stop }),
+                postToOps: async (t) => { posts.push(t); return true; },
+                exit,
+            });
+            jest.spyOn(console, 'log').mockImplementation(() => {});
+            const done = shutdown('SIGTERM');
+            expect(stop).toHaveBeenCalledTimes(1);
+            // Bounded matters more: the wedged stop must not stall the ops post or the exit.
+            await jest.advanceTimersByTimeAsync(SOCKET_STOP_TIMEOUT_MS);
+            await done;
+            expect(posts).toHaveLength(1);
+            expect(exit).toHaveBeenCalledWith(0);
+            // No socket at all is fine too.
+            const exit2 = jest.fn();
+            await createGracefulShutdown({
+                runState: { shuttingDown: false, isRunning: false }, stopScheduler: () => {},
+                socketMode: () => null, postToOps: async () => true, exit: exit2,
+            })('SIGINT');
+            expect(exit2).toHaveBeenCalledWith(0);
+        } finally {
+            jest.useRealTimers();
+            jest.restoreAllMocks();
+        }
     });
+
 });

@@ -113,18 +113,18 @@ describe('buildChannelsToPoll in bridge-agent.js does not restate the rule', () 
     // and the absence of a second copy, which is a property a future edit cannot
     // satisfy by accident.
     const fs = require('fs');
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
-    const fn = src.slice(src.indexOf('function buildChannelsToPoll()'));
+    const src = require('./helpers/bridge-sources').partSource('channel-startup'); // since 2026-12-06 (#10)
+    const fn = src.slice(src.indexOf('function buildChannelsToPoll('));
     const body = fn.slice(0, fn.indexOf('\n}'));
 
     test('it calls the shared rule', () => {
-        expect(body).toMatch(/activeChannels\(loadAgents\(\), BRIDGE_CHANNEL\)/);
+        expect(body).toMatch(/activeChannels\(loadAgents\(\), bridgeChannel\)/);
     });
 
     test('it no longer contains a second copy of the membership conditions', () => {
         expect(body).not.toMatch(/getActiveAgents\(\)/);
         expect(body).not.toMatch(/agent\.status === 'planned'/);
-        expect(body).not.toMatch(/agent\.channel === BRIDGE_CHANNEL/);
+        expect(body).not.toMatch(/agent\.channel === (BRIDGE_CHANNEL|bridgeChannel)/);
     });
 
     test('the join set and the poll set are the same set, by construction', () => {

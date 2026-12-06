@@ -10,11 +10,6 @@
   "_record": "The full record behind these entries — path, length, code-vs-comment, category, disposition and the seam each deferred split would cut on — is WORK-TODO #10.",
   "exceptions": [
     {
-      "path": "bridge-agent.js",
-      "lines_when_declared": 2227,
-      "reason": "DEFERRED, not permanent. The main agent module and the monolith the declared extraction seams exist for: docs/WIRING-AND-SEAMS.md section 6, seams C (lib/ask-commands.js), D (rate-limit state) and E (poll loop) are still open; A and B have landed. Tracked by WORK-TODO #10. Deliberately not cut during a size-limit pass — a seam extraction inside a gate cleanup produces a diff nobody can review."
-    },
-    {
       "path": "tests/llm-adapter-claude.test.js",
       "lines_when_declared": 357,
       "reason": "JUSTIFIED (one subject; owner decision 2026-10-10, #44). Split out of tests/llm-runner.test.js on 2026-11-07 (WORK-TODO #10 Wave T), one suite per module of the lib/llm-runner.js split. Its subject is the Claude CLI adapter (lib/llm-adapter-claude.js): spawn arguments, stdin delivery, exit handling, rate-limit and bandwidth detection. A suite's length is its assertion count, not its responsibility count, and the cheapest way to shorten one is to delete assertions."
@@ -197,7 +192,7 @@
     {
       "path": "tests/update-drain.test.js",
       "lines_when_declared": 392,
-      "reason": "JUSTIFIED (one subject; owner decision 2026-10-10, #44). Test suite for lib/update-drain.js AND the source guard that bridge-agent.js's poll loop actually refuses a dispatch while an update is pending — the second half cannot move to another file without separating the mechanism from the proof that anything uses it, which is the defect class this repository keeps finding. A suite's length is its assertion count, not its responsibility count, and the cheapest way to shorten one is to delete assertions. Whether the 300-line rule was ever meant to reach tests/ is argued on both sides and left undecided in WORK-TODO #44; until that is decided the suite is declared here rather than cut."
+      "reason": "JUSTIFIED (one subject; owner decision 2026-10-10, #44). Test suite for lib/update-drain.js AND the guard that the poll loop actually refuses a dispatch while an update is pending (since 2026-12-06, WORK-TODO #10, driving the real lib/dispatch-drain.js and lib/poll-task-intake.js) — the second half cannot move to another file without separating the mechanism from the proof that anything uses it, which is the defect class this repository keeps finding. A suite's length is its assertion count, not its responsibility count, and the cheapest way to shorten one is to delete assertions. Whether the 300-line rule was ever meant to reach tests/ is argued on both sides and left undecided in WORK-TODO #44; until that is decided the suite is declared here rather than cut."
     },
     {
       "path": "tests/task-delivery-signal.test.js",

@@ -346,15 +346,22 @@ describe('the activation command surface', () => {
     });
 
     test('bridge-agent supplies both seams the verbs need', () => {
-        const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+        const { partSource } = require('./helpers/bridge-sources');
+        // The router call in the conversation part passes both seams through.
+        const src = partSource('conversation-commands');
         const call = src.slice(src.indexOf('commandRouter.runCommand('));
         const ctx = call.slice(0, call.indexOf('});'));
-        expect(ctx).toMatch(/slackClient/);
-        expect(ctx).toMatch(/onActivationChanged: reRegisterAgents/);
+        expect(ctx).toMatch(/slackClient: ctx\.slackClient/);
+        expect(ctx).toMatch(/onActivationChanged: ctx\.onActivationChanged/);
+        // The root supplies them: the hook is reRegisterAgents.
+        const root = partSource('bridge-agent');
+        expect(root).toMatch(/const onActivationChanged = \(\) =>\s*reRegisterAgents\(/);
+        expect(root).toMatch(/createProcessConversation\(\{[\s\S]*?slackClient,[\s\S]*?onActivationChanged,/);
         // And the hook re-derives BOTH pieces of startup-only state.
-        const fn = src.slice(src.indexOf('function reRegisterAgents()'));
+        const startup = partSource('channel-startup');
+        const fn = startup.slice(startup.indexOf('function reRegisterAgents('));
         const body = fn.slice(0, fn.indexOf('\n}'));
-        expect(body).toMatch(/buildChannelsToPoll\(\)/);
+        expect(body).toMatch(/buildChannelsToPoll\(/);
         expect(body).toMatch(/startScheduler\(slack\)/);
     });
 });

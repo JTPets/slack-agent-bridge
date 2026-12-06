@@ -152,8 +152,11 @@ describe('the callers that used to name no agent now do', () => {
     test('both bridge entry points hand the adapter the executing agent', () => {
         // LOGIC CHANGE 2026-11-25 (WORK-TODO #10, B36): the TASK: entry point's call is in
         // lib/task-llm-run.js; the ASK: one is still processConversation's.
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the ASK: model call moved to
+        // lib/conversation-answer.js; the root makes none.
         const count = (f) => (src(f).match(/agentRecord: currentAgent/g) || []).length;
-        expect(count('bridge-agent.js')).toBe(1);
+        expect(count('bridge-agent.js')).toBe(0);
+        expect(count('lib/conversation-answer.js')).toBe(1);
         expect(count('lib/task-llm-run.js')).toBe(1);
     });
 

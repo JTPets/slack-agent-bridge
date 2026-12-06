@@ -16,7 +16,9 @@ const fs = require('fs');
 const path = require('path');
 const { listSourceFiles, stripComments } = require('./helpers/source-scan');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+// LOGIC CHANGE 2026-12-06 (WORK-TODO #10): the two sites are lib/process-task.js (the task
+// hub) and lib/conversation-answer.js (the ASK: answer), parts of the old bridge-agent.js.
+const { partSource } = require('./helpers/bridge-sources');
 
 /** Line numbers of runLLM/runWithFallback calls whose options name WORK_DIR as cwd. */
 function workDirRuns(src) {
@@ -62,11 +64,12 @@ describe('no model run starts in WORK_DIR', () => {
     expect(make).toBeGreaterThan(0);
     expect(prepare.slice(make - 200, make)).toContain('if (!task.repo) {');
     expect(functionBody(ws, 'cleanupWorkspace')).toContain('fs.rmSync(run.scratchCwd, { recursive: true, force: true });');
-    const hub = hubBody(SRC);
-    expect(hub.indexOf('await cleanupWorkspace(run, deps);')).toBeGreaterThan(hub.indexOf('\n  } finally {'));
+    const hub = hubBody();
+    expect(hub.indexOf('await cleanupWorkspace(run, deps);')).toBeGreaterThan(hub.indexOf('\n    } finally {'));
   });
 
   test('an ASK: answer runs in its own directory, removed whatever the run does', () => {
+    const SRC = partSource('conversation-answer');
     const at = SRC.indexOf("const askCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'bridge-ask-'));");
     expect(at).toBeGreaterThan(0);
     const after = SRC.slice(at, at + 1500);

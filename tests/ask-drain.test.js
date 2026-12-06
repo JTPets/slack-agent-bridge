@@ -35,18 +35,24 @@ test('the notice names the commit and says to ask again', () => {
 });
 
 describe('the poll loop wiring', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
+    // Since 2026-12-06 (WORK-TODO #10): the message step is lib/poll-sweep.js and the
+    // refusal is lib/dispatch-drain.js.
+    const { partSource } = require('./helpers/bridge-sources');
+    const sweep = partSource('poll-sweep');
     test('both conversation paths check the drain before processConversation', () => {
-        const ask = src.indexOf('if (isConversationMessage(msg) && !alreadyProcessed(msg)');
-        const nat = src.indexOf('console.log(`[bridge-agent] Natural conversation in');
+        const ask = sweep.indexOf('if (isConversationMessage(msg) && fresh(msg)');
+        const nat = sweep.indexOf('console.log(`[bridge-agent] Natural conversation in');
+        expect(ask).toBeGreaterThan(-1);
+        expect(nat).toBeGreaterThan(-1);
         for (const at of [ask, nat]) {
-            const region = src.slice(at, src.indexOf('processConversation(msg', at));
-            expect(region).toMatch(/if \(await refuseAskForPendingUpdate\(msg, channelId\)\) continue;/);
+            const region = sweep.slice(at, sweep.indexOf('processConversation(msg', at));
+            expect(region).toMatch(/if \(await deps\.refuseAskForPendingUpdate\(msg, channelId\)\) return 'handled';/);
         }
     });
     test('a refused question is answered in its thread and marked processed', () => {
+        const src = partSource('dispatch-drain');
         const fn = src.slice(src.indexOf('async function refuseAskForPendingUpdate('));
-        const body = fn.slice(0, fn.indexOf('\n}\n'));
+        const body = fn.slice(0, fn.indexOf('\n  }\n'));
         expect(body).toMatch(/shouldRefuseAsk\(/);
         expect(body).toMatch(/describeAskRefusal\(pending\.state\)/);
         expect(body).toMatch(/markTaskProcessed\(msg\.ts\)/);
