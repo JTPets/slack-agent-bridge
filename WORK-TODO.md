@@ -2425,14 +2425,33 @@ db". **Proposal, nothing built:**
 - **Not a database yet.** `docs/STATE-AND-MEMORY-DESIGN.md` puts a store behind a database
   when there are concurrent writers or queries across windows; memory today has one writer
   (the bridge process) and is read whole.
-- **Recommended: one append-only file**, `$WORK_DIR/bot-memory.jsonl` (bind-mounted, so it
-  survives a recreate; gitignored; on the NAS backup path, #42). Each line: when, who wrote it
-  (owner or agent), the fact, and what it supersedes. Every agent READS it: the bridge injects
-  the current facts into each agent's context, as it does bulletins, so an agent with no tools
-  still sees them. Writes: `ASK: remember <fact>` and `ASK: forget <id>` by the owner; an agent
-  proposes a memory into the approval queue, never writes it. `ASK: memory` lists it. The
-  file's shape is the design doc's `event`/`rule` record, so it can move into the database
-  later without changing what agents see.
+- **Recommended: a folder of topic files, not one dump** (revised 2026-12-06 after the owner
+  asked how it avoids being a massive dump). `$WORK_DIR/bot-memory/` (bind-mounted, so it
+  survives a recreate; gitignored; on the NAS backup path, #42) holds one file per TOPIC:
+  `store-hours.jsonl`, `vendors.jsonl`, `staff.jsonl`, `sqtools.jsonl`, `owner-preferences.jsonl`
+  and so on. The topic list is a closed vocabulary in code (a new topic is a reviewed change),
+  so facts cannot sprawl into ad-hoc buckets.
+  - **Each fact is one line**: an id, the topic, the fact (one sentence, capped at 300
+    characters), when it was written, its source (the owner, or an agent plus the message link
+    it came from), an optional expiry date, and the id it supersedes.
+  - **Agents load only their topics.** Each agent definition declares `memory_topics:` (the
+    secretary: owner-preferences, staff, vendors, store-hours; code agents: sqtools,
+    owner-preferences). The bridge injects only those topics' CURRENT facts into the agent's
+    context, the way it injects bulletins, so an agent with no tools still sees them and no
+    agent reads everything. A task can name extra topics.
+  - **Size cap:** at most 50 current facts per topic and 8 KB injected per agent. A write that
+    would exceed a topic's cap is refused with the list of that topic's oldest facts to retire,
+    never silently dropped.
+  - **Pruning:** a superseded fact stops being current the moment its replacement is written; an
+    expired fact (store hours for a holiday week) drops out on its date; a write whose text
+    matches a current fact in the same topic is refused as a duplicate; a fact nobody has
+    confirmed in 180 days is listed in a monthly "still true?" post in the bridge's thread
+    (#16: one thread, not an alert per fact). Old lines stay in the file as history and are
+    compacted yearly, so the file is the audit trail and the injected view stays small.
+  - **Writes:** `ASK: remember <topic>: <fact>` and `ASK: forget <id>` by the owner; an agent
+    PROPOSES a memory into the approval queue, never writes it. `ASK: memory [topic]` lists the
+    current facts, by topic. The record shape is the design doc's `event`/`rule` record, so the
+    store can move into a database later without changing what agents see.
 - `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
 **Priority:** P3 | **Effort:** M | **Status:** proposed 2026-12-06; awaiting the owner's choice
 
