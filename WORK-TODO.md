@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** closing **#47** and **#51** on the first branch pushed from the box (dd64126), those print **23** open items — **5** P1, **13** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** closing **#78** on the owner's first button press and filing its remainder as **#93**, those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** building and closing **#89** (prompt times in Toronto time) and **#90** (a deadline kill is a named failed stop) those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
@@ -501,10 +503,10 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #39 | P2 | **CLOSED 2026-11-08** (B20, purged) | B20 | M | Recording half B7 (`lib/task-work.js`); merge half `lib/merge-state.js`: each status query fetches the target repo's `main` into a bare cache under `$WORK_DIR/merge-check/` and asks `merge-base --is-ancestor` of each recent row's head. `what's queued` says merged / not on main yet / unknown. Guard `tests/merge-state.test.js` (real bare origin). A squash merge reads as not on main; nothing polls it yet (the loop, `docs/AUTONOMOUS-LOOP-DESIGN.md` part five) |
 | #40 | P2 | **CLOSED 2026-10-10** (purged) | OA | — | Owner ran `git status --short --untracked-files=no` in `/bridge` on 2026-10-10: no output, so no tracked file is modified |
 | #37 | P2 | Built B24 | — | S | Closes on the first HIGH digest seen in `#sqtools-ops` |
-| #47 | P2 | Built B24 | — | S | `ASK: provider`; closes on the first branch pushed from the box |
+| #47 | P2 | **CLOSED 2026-12-06** | — | S | `ASK: provider gemini marketing` on the box pushed `agent-def/provider-gemini-20261206195025` (dd64126, one line in agents/marketing/agent.md, on 7ea8afa); the pinned secretary left alone the same day |
 | #66 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Observed live: `lib/main-watch.js` posted "`main` differs from the running bridge" once per new `main` sha (2026-10-05 08:25 and 17:17, 2026-10-06 08:17 EDT) |
 | #80 | P2 | Built B25 | B25 | S | `activate` is a checklist session; closes on the first activation through it on the box |
-| #51 | P2 | Built B24 for tracked files | — | S | `create` and `provider` push a branch; closes on the first branch pushed from the box |
+| #51 | P2 | **CLOSED 2026-12-06** | — | S | the same push (dd64126) from the box with the deploy key, confirmed by GitHub's compare; never merged |
 | #52 | P2 | **CLOSED 2026-10-10** (purged) | OA | — | Owner ran `ASK: channels` on production 2026-10-10: 8 owned channels, 0 agent channels the bot is missing, 1 unowned (`#bot-memory`, put to the owner as a decision), 2 planned agents unresolved (storefront, marketing) |
 | #53 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | `#jester-agent` was created 2026-09-15 and the critique has posted there every Friday since (latest 2026-10-09 18:00 EDT) |
 | #57 | P2 | PARKED 2026-11-08: eventually push to all repos; revisit once this repo is private (owner) | OD | S | Constraint 1 says "the bridge pushes nothing". At HEAD `cloneRepo` points `origin` at SSH and sets `core.sshCommand` to the bridge's own deploy key (`lib/clone-lifecycle.js:173-190`), so the executor pushes with the bridge's key |
@@ -657,8 +659,6 @@ work behind an owner's name, which is the opposite of the point.
 - **#10** — [Split the god-files that break the repo's own 300-line rule](#10-split-the-god-files-that-break-the-repos-own-300-line-rule)
 - **#5** — [Mid-task `ask_on_slack` capability](#5-mid-task-ask_on_slack-capability)
 - **#37** — [`notifyOwner(msg, PRIORITY.HIGH)` goes nowhere and returns success](#37-notifyownermsg-priorityhigh-goes-nowhere-and-returns-success)
-- **#47** — [A global provider switch must say what it changed, and must not flatten per-agent settings](#47-a-global-provider-switch-must-say-what-it-changed-and-must-not-flatten-per-agent-settings)
-- **#51** — [A command that writes a tracked file is destroyed by the next pull, and every configuration-writing command shares it](#51-a-command-that-writes-a-tracked-file-is-destroyed-by-the-next-pull-and-every-configuration-writing-command-shares-it)
 - **#57** — [Before the bridge is given a private-repo credential — the constraints, not the plan](#57-before-the-bridge-is-given-a-private-repo-credential--the-constraints-not-the-plan)
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
@@ -2016,106 +2016,6 @@ is posted to ops at once, so HIGH no longer returns `true` for a dropped message
 `tests/high-digest.test.js`. **Close condition:** one digest observed in `#sqtools-ops` on the
 box (today the only HIGH caller is the ACTION REQUIRED line a task prints).
 **Priority:** P2 | **Effort:** Low | **Status:** built (B24); closes on the first digest observed in #sqtools-ops
-
----
-
-### 47. A global provider switch must say what it changed, and must not flatten per-agent settings
-**Filed 2026-09-15,** from the provider-resolution pass. **Recorded before the feature is
-built, because the failure is in the shape, not the code.**
-**Problem:** `LLM_PROVIDER` is the global default, fourth in precedence behind the per-agent
-env override and the registry (`resolveLlmProvider`, `lib/config.js:165`; the full
-precedence and its provenance are now in `resolveAgentLlm`, `lib/agent-llm-resolver.js`).
-Any future command that sets it — "put everything on ollama" — has two ways to be wrong:
-1. **It reports nothing.** Eleven agents change behaviour and the operator has no record of
-   what each one was on. Reverting needs the previous state, and the previous state was
-   never captured.
-2. **It flattens per-agent settings.** An agent pinned by `LLM_PROVIDER_<AGENTID>` or by its
-   registry `llm_provider` must *keep* that pin: a global default is a default, and an agent
-   that was explicitly set is not expressing a preference for "whatever the default is".
-   Silently overriding it is the same defect as a clamped turn budget — a downgrade nobody
-   was told about.
-**Requirement, not a fix:** a global switch returns a per-agent before/after table with the
-**source** of each value, and touches only agents whose resolved source is the global
-default or the hard fallback. `resolveAgentLlm` already returns `provider_source` per agent
-for exactly this; `ASK: agent status` renders it today.
-
-**B24, 2026-11-09 — built (owner: "16: sure").** `ASK: provider <p> [id ...]`
-(`lib/provider-switch.js`). Every definition now declares its own `llm_provider`, so the
-global `LLM_PROVIDER` reaches no agent and switching it would change nothing; the verb edits
-each definition's one `llm_provider:` line instead and pushes the result as a branch
-(`lib/definition-branch.js`, #51). The reply lists every agent before and after with its
-source; an agent pinned by `LLM_PROVIDER_<AGENTID>` is left alone and the variable named; an
-agent already on the target is unchanged; a code agent moved off claude is flagged. Guard:
-`tests/definition-branch.test.js`. **Close condition:** one switch branch observed pushed to
-GitHub from the box (the push with the deploy key is proven only against a local bare repo).
-**2026-12-06, on the box:** `ASK: provider claude secretary` answered "Nothing to change ... nothing
-was pushed", the secretary kept and `LLM_PROVIDER_SECRETARY` named. That proves the pin is
-respected and that a no-op pushes nothing; it is not the close (no push happened). The push is
-exercised by `ASK: provider gemini marketing`: marketing is `planned` (runs nowhere), so the
-branch changes nothing live, is never merged, and is deleted once seen. Closes #51 too.
-**Priority:** P2 | **Effort:** Low, if built on the resolver | **Status:** built (B24); closes on the first branch observed pushed from the box
-
----
-
-### 51. A command that writes a tracked file is destroyed by the next pull, and every configuration-writing command shares it
-**Decided 2026-11-08 (owner): shape (a)/(c) as a branch** — "let it push a code fix to the
-github? Which then can handle the deploy after it passes green?" Built 2026-11-09 (B24), see
-the update at the end.
-**Filed 2026-09-15.** **This is a class, filed after its third instance.** A built-in
-command that changes configuration has exactly two places to write: a tracked file, which
-`auto-update.js`'s `git reset --hard HEAD` discards on the next pull, or a gitignored
-file, which no other workspace and no reviewer ever sees. Every such command has to choose,
-and none of them has solved it — three have picked a side ad hoc and one of those three
-was wrong.
-
-| Command / writer | Writes | Survives a pull? | Visible in review? |
-|---|---|---|---|
-| `activate` / `deactivate` (`lib/agent-activation.js`) | `agents/shared/agent-activation.json` | **yes** (gitignored) | **no** |
-| `ASK: create channel` → `ensureChannel()` | `agents/shared/channel-map.json` | **yes** (gitignored) | **no** |
-| the removed `activateAgent()` in `lib/agent-registry.js` | `agents/agents.json` | **NO** | yes |
-| a per-agent provider change | nothing — it is `LLM_PROVIDER_<AGENTID>` in `.env`, by hand | yes | **no** |
-| `create` (part four, 2026-09-15) | `agents/<id>/agent.md` | **NO** | yes |
-
-**Observed damage, not hypothesised.** `lib/agent-registry.js`'s own removal comment
-records the tracked-file variant as having been destroyed twice. `docs/AGENTS.md` records
-the same shape destroying a scheduled job's interval. `CLAUDE.md` records that
-`docker-compose.yml` was one `git clean -fd` away from being deleted and is now gitignored
-for exactly this reason (#26).
-
-**The uncomfortable half:** the two that "survive" survive by being invisible. A workspace
-whose agent set differs from its repository's, with the difference recorded nowhere a
-reviewer reads, is the same defect as a lost write with the sign flipped — it is how the
-running system and the tracked declaration drift without anyone being told.
-
-**Shapes, none chosen:**
-- *(a)* A command that writes a tracked file also commits and pushes it. Needs a git
-  identity and a push credential in the bridge process, and makes `ASK:` a thing that can
-  change `main` — a much larger blast radius than any command has today.
-- *(b)* A command that writes a tracked file returns the **diff** and asks a human to
-  commit it. Honest, cheap, and the only one that works with the deploy path as it is.
-  `create` does this today by saying plainly that the file will be discarded.
-- *(c)* Move every runtime-decidable field out of tracked files entirely, so the tracked
-  file is a declaration and the local store is the whole state. This is the direction
-  2026-09-15 already went (`default_status` + `agent-activation.json`), and (b) is the
-  gap-filler for the fields that cannot move — a role, a system prompt, a `target_repo`.
-
-**Do not fix this by adding a fourth store.** The cost of the current mess is three
-mechanisms; a fix that adds a fourth is not one.
-**Priority:** P2 | **Effort:** Low for (b) per command; High for (a)
-**Risk:** (a) is the only one that can push to `main` and should not be attempted before #17
-**Status:** built for tracked files (B24); closes on the first branch observed pushed from the box
-
-**B24, 2026-11-09 — built for tracked files.** `lib/definition-branch.js` clones `main`,
-writes the changed files (only under `agents/`), commits, pushes a NEW branch (never `main`,
-never forced) and confirms it with `ls-remote`. `create` (and #47's `provider`) use it and
-write nothing into the running checkout. That also removes a defect found while building it:
-an untracked `agents/<id>/agent.md` left in the deploy tree would make the self-deploy's
-`git merge --ff-only` refuse the commit that adds the same file. The owner merges the branch
-and the update gate deploys it, so this is (a) without `main`: no command can change `main`.
-The gitignored writers (`activate`, the channel map) are unchanged and remain invisible to
-review; that half is the state design's (STATE-AND-MEMORY-DESIGN.md). **Close condition:** a
-branch observed pushed from the box with the deploy key. 2026-12-06: still open; the `provider claude secretary` run
-pushed nothing by design (see #47).
 
 ---
 
