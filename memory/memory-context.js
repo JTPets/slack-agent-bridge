@@ -11,6 +11,7 @@
 // builders, which are rendering). memory/memory-manager.js re-exports every name.
 
 const { TASKS_FILE, CONTEXT_FILE, HISTORY_FILE, getTiers, getBaseDir, loadMemory } = require('./memory-store');
+const { formatPromptTime } = require('../lib/time-format');
 
 // LOGIC CHANGE 2026-03-26: Added buildTaskContext() to provide CC with historical
 // context from previous tasks, enabling it to avoid duplicate work and build on
@@ -49,7 +50,9 @@ function buildTaskContext() {
         if (hasHistory) {
             result += '\nRECENT TASK HISTORY (last 10):\n';
             for (const task of recentHistory) {
-                const timestamp = task.completedAt || task.failedAt || task.created;
+                // LOGIC CHANGE 2026-12-06 (WORK-TODO #89): Toronto wall clock with the zone
+                // named, not the raw UTC ISO string the model read as local time.
+                const timestamp = formatPromptTime(task.completedAt || task.failedAt || task.created);
                 const status = task.status || 'unknown';
                 const desc = task.description || 'No description';
                 const repo = task.repo ? ` (repo: ${task.repo})` : '';
@@ -62,7 +65,7 @@ function buildTaskContext() {
             result += '\nCURRENTLY ACTIVE TASKS:\n';
             for (const task of activeTasks) {
                 const desc = task.description || 'No description';
-                const started = task.created || 'unknown';
+                const started = formatPromptTime(task.created);
                 result += `- ${desc} (started: ${started})\n`;
             }
         }

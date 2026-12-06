@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** building and closing **#89** (prompt times in Toronto time) and **#90** (a deadline kill is a named failed stop) those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** (close sweep at `7ea8afa`) closing **#81**, **#82**, **#83** and **#85** on box evidence read from `#sqtools-ops`, `#sqtools-alerts` and `#secretary-inbox`, and filing **#89**, **#90**, **#91** and **#92** from the same reading, those print **27** open items — **5** P1, **16** P2, **6** P3 — and no duplicate ID.
 
 On **2026-11-25** filing **#88** (the secretary cannot tell important mail from junk; phase 1,
@@ -470,8 +472,8 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #84 | P1 | **CLOSED 2026-11-25** (B33, filed and fixed, purged) | B33 | S | `lib/test-verdict.js` scored any output containing `ENOENT` as runner_absent even after every test passed; an absence word now counts only when no test count was parsed. Guard `tests/test-verdict-counted-run.test.js` |
 | #87 | P2 | **CLOSED 2026-11-25** (B39, filed and fixed, purged) | B39 | S | The public storefront API (`bots/storefront*.js`, from the security agent's 2026-11-24/25 reports): no rate limit on `POST /api/chat` or `/api/delivery-quote`, customer text posted to `#store-inbox` as Slack markup, the delivery-quote log line printed the raw business name, CORS allowed `*` with credentials. Fixed in `bots/storefront-guards.js` and `lib/untrusted-text.js`; guards `tests/storefront-hardening.test.js` (12 of 14 fail on the old code) and `tests/storefront-guards.test.js`. P2: the storefront is a planned agent and no compose service starts it |
 | #85 | P2 | **CLOSED 2026-12-06** (close sweep, purged) | — | — | Eleven 07:00 briefings 2026-11-26 to 12-06 in `#sqtools-ops`, every one "Task completed" in 9-11 s, none silent |
-| #89 | P2 | OPEN, filed 2026-12-06 | — | S | `memory/memory-context.js` prints raw ISO (UTC) times into every agent's task history; the secretary called an 18:05 failure "11:05 PM" for six mornings |
-| #90 | P3 | OPEN, filed 2026-12-06 | — | S | The Claude CLI exits 143 on the deadline SIGTERM, so the kill takes the failed path; the 80% warning says interrupted |
+| #89 | P2 | **CLOSED 2026-12-06** (built, purged) | — | — | `lib/time-format.js` `formatPromptTime`; task history, active tasks and the jester's digest window render `Nov 27, 6:05 PM Toronto time`. Guard `tests/prompt-timestamps.test.js` |
+| #90 | P3 | **CLOSED 2026-12-06** (built, purged) | — | — | A deadline kill rejects as `deadlineStopError` ("Stopped at its 300s deadline ..."), whether the child dies by the signal or exits 143; the warning says failed. Owner may flip to interrupted. Guard `tests/llm-runner-deadline.test.js` |
 | #91 | P2 | OPEN, filed 2026-12-06 | — | S/M | `lib/nightly-security-review.js` cuts the diff at `MAX_DIFF_CHARS` (50000); on both busy days the review saw docs only |
 | #92 | P2 | OPEN, filed 2026-12-06 | — | S | `scripts/watercooler.js` kickoff/retro was a host cron on the Pi; nothing starts it now, and #14 waits on it |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
@@ -643,7 +645,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 - **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (16)
+**P2 — real gaps, no risk to the running process** (15)
 
 - **#78** — [SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one](#78-sqtools-alerts-reach-the-secretary-but-the-owner-cannot-acknowledge-silence-or-be-nagged-about-one)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
@@ -658,18 +660,16 @@ work behind an owner's name, which is the opposite of the point.
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
-- **#89** — [The task history every agent is given shows UTC times, and the secretary reads them out as local](#89-the-task-history-every-agent-is-given-shows-utc-times-and-the-secretary-reads-them-out-as-local)
 - **#91** — [The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code](#91-the-nightly-audit-cuts-the-diff-at-50-kb-so-on-a-busy-day-it-reviews-the-docs-and-none-of-the-code)
 - **#92** — [The Monday kickoff and Friday retro standups are started by nothing since the Pi died](#92-the-monday-kickoff-and-friday-retro-standups-are-started-by-nothing-since-the-pi-died)
 
-**P3 — nice to have / uncertain ROI** (6)
+**P3 — nice to have / uncertain ROI** (5)
 
 - **#86** — [What each agent's runs would cost is logged once per run and summed nowhere](#86-what-each-agents-runs-would-cost-is-logged-once-per-run-and-summed-nowhere)
 - **#29** — [`gmail-unsubscribe` is a declared agent permission that no code implements](#29-gmail-unsubscribe-is-a-declared-agent-permission-that-no-code-implements)
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
 - **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
-- **#90** — [A task killed at its deadline is reported as failed, while the warning a minute earlier says interrupted](#90-a-task-killed-at-its-deadline-is-reported-as-failed-while-the-warning-a-minute-earlier-says-interrupted)
 
 ## P1 — Protects or unblocks the live deployment
 
@@ -2399,25 +2399,6 @@ names only mail he agrees mattered. Phase 1 alone does not close it.
 
 ---
 
-### 89. The task history every agent is given shows UTC times, and the secretary reads them out as local
-**Filed 2026-12-06** (close sweep at `7ea8afa`).
-**Problem:** `memory/memory-context.js` `buildTaskContext` writes each recent task as
-`- [${task.completedAt || task.failedAt || task.created}] ...` (line 52): the raw ISO string,
-which is UTC. That context goes into every task prompt and every ASK: answer
-(`lib/task-prompt.js`, `lib/conversation-answer.js`). The model reads the clock time as local.
-**Observed:** story-bot's draft failed 2026-11-27 at 18:05 Toronto (`#sqtools-ops` result
-card). The secretary's briefings on 11-28, 11-29, 11-30, 12-01, 12-02 and 12-03 said it
-"failed on Nov 27 at 11:05 PM" or "last night (11:05 PM)": 23:05 is the UTC time. A wrong
-fact reached the owner six mornings running.
-**Fix:** render the timestamp with `lib/time-format.js` `formatTimestamp` (the helper #32
-made for bulletins), so the time carries its zone; the same for "started:" on active tasks
-(line 63). Regression test: a history entry at 2026-11-27T23:05Z renders as 18:05 Toronto.
-`tests/time-format.test.js`'s enumerating guard looks for bulletin renderings only, which is
-why it did not catch this one; widen it to every timestamp that reaches a prompt.
-**Priority:** P2 | **Effort:** S | **Status:** open
-
----
-
 ### 91. The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code
 **Filed 2026-12-06** (close sweep at `7ea8afa`), from the audit's own reports (#83 closed the
 same day: it does review commits now).
@@ -2598,24 +2579,6 @@ I/O there, archive on completion.
 **Effort:** High. **ROI:** probably only audit/compliance.
 
 **Priority:** P3 | **Effort:** High | **Status:** open
-
----
-
-### 90. A task killed at its deadline is reported as failed, while the warning a minute earlier says interrupted
-**Filed 2026-12-06** (close sweep at `7ea8afa`).
-**Observed in `#sqtools-ops`, 2026-11-27:** at 18:04 "Task still running after 4 min of its 5
-min limit ... A killed task is reported as interrupted"; at 18:05 the result card ":x: Task
-failed ... Exit code 143 (killed by SIGTERM)". The run was story-bot's draft, killed by the
-#85 no-tools cap after 300 s of silence (the next week's draft took 24 s).
-**Why:** the adapter's interrupted path is `code === null` with a signal
-(`lib/llm-adapter-claude.js`, the `close` handler); the Claude CLI catches SIGTERM and exits
-143 itself, so a deadline kill takes the failed path. The card is honest; the warning
-(`lib/deadline-warning.js`) and `CLAUDE.md` (`TASK_TIMEOUT_MS`, "the deadline still SIGTERMs
-into the interrupted path") are not.
-**Fix:** decide which is right (owner's call, both are defensible: a deadline kill is the
-run's failure, a restart kill is not) and make the warning, the card and the docs say the
-same. If "failed", only the warning text and the doc line change.
-**Priority:** P3 | **Effort:** S | **Status:** open
 
 ---
 
