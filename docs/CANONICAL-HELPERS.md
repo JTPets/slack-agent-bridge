@@ -345,7 +345,7 @@ Fifteen modules compute `path.join(__dirname, '..', ...)` at module scope. Four 
 **writable** path that way with no injectable override — `lib/approval-queue.js:31`,
 `lib/task-queue.js:33`, `lib/task-lock.js:57`, `lib/bridge-state.js:35-36` — which is
 WORK-TODO **#24**, already filed (and partly fixed for `approval-queue` by
-`fix/approval-queue-path-override-19`). The read-only ones are harmless duplication.
+PR #26, merge `a63a17c`). The read-only ones are harmless duplication.
 **2026-10-04:** #24's last two modules (`lib/bulletin-board.js`, `lib/staff-tasks.js`) took the
 `init({ file })` override; #24 is closed.
 

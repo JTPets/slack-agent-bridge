@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** (close sweep at `7ea8afa`) closing **#81**, **#82**, **#83** and **#85** on box evidence read from `#sqtools-ops`, `#sqtools-alerts` and `#secretary-inbox`, and filing **#89**, **#90**, **#91** and **#92** from the same reading, those print **27** open items — **5** P1, **16** P2, **6** P3 — and no duplicate ID.
+
 On **2026-11-25** filing **#88** (the secretary cannot tell important mail from junk; phase 1,
 the unsubscribe list and sender ledger, built) those print **27** open items — **8** P1,
 **14** P2, **5** P3 — and no duplicate ID.
@@ -462,10 +464,16 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #26 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Production booted on `546c3d6` (boot post 2026-10-05 16:17 EDT), whose `.gitignore:108` ignores `docker-compose.yml`, so `git check-ignore` matches in the deploy tree |
 | #27 | P2 | in flight (records), then decision | OD | — | Shapes recorded in `docs/CONFIG-SURFACE-AND-REBUILD.md` §7.7 |
 | #75 | P2 | **CLOSED 2026-10-10** (purged) | OD | — | The live compose (owner-supplied 2026-10-10) has no `/repo` mount, so the exposure does not exist on the box; `docker-compose.example.yml` now matches |
-| #83 | P1 | BUILT 2026-11-25 (B33) | B33 | M | `nightly-audit` is a deterministic in-process review of the 24-hour diff (`lib/nightly-security-review.js`). Closes on the first nightly report that reviews commits |
+| #81 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | Every scheduled bot-posted `TASK:` ran after the ledger deployed (`7419c29`, 2026-11-25 07:34): the 07:00 morning briefing every day 2026-11-26 to 12-06, story-bot's draft 2026-12-04 18:00 |
+| #82 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | The 2026-11-26 01:00 audit and every one after it reports on `jtpets/slack-agent-bridge` commits, not on the `update-gate` checkout |
+| #83 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B33 | — | `#sqtools-alerts` 2026-11-26 01:00: "jtpets/slack-agent-bridge (14 commits)"; 11-27 to 12-05 "No commits in the last 24 hours"; 12-06 "(3 commits)". The 50 KB diff cut it reported is #91 |
 | #84 | P1 | **CLOSED 2026-11-25** (B33, filed and fixed, purged) | B33 | S | `lib/test-verdict.js` scored any output containing `ENOENT` as runner_absent even after every test passed; an absence word now counts only when no test count was parsed. Guard `tests/test-verdict-counted-run.test.js` |
 | #87 | P2 | **CLOSED 2026-11-25** (B39, filed and fixed, purged) | B39 | S | The public storefront API (`bots/storefront*.js`, from the security agent's 2026-11-24/25 reports): no rate limit on `POST /api/chat` or `/api/delivery-quote`, customer text posted to `#store-inbox` as Slack markup, the delivery-quote log line printed the raw business name, CORS allowed `*` with credentials. Fixed in `bots/storefront-guards.js` and `lib/untrusted-text.js`; guards `tests/storefront-hardening.test.js` (12 of 14 fail on the old code) and `tests/storefront-guards.test.js`. P2: the storefront is a planned agent and no compose service starts it |
-| #85 | P2 | BUILT 2026-11-25 | — | S | The 07:00 briefing is given the weather and holidays it was asked for, the template asks only for supplied facts, and a no-tools Claude run is capped at `NO_TOOLS_TIMEOUT_MS`. Closes after a week of briefings with no silent 15-minute run |
+| #85 | P2 | **CLOSED 2026-12-06** (close sweep, purged) | — | — | Eleven 07:00 briefings 2026-11-26 to 12-06 in `#sqtools-ops`, every one "Task completed" in 9-11 s, none silent |
+| #89 | P2 | OPEN, filed 2026-12-06 | — | S | `memory/memory-context.js` prints raw ISO (UTC) times into every agent's task history; the secretary called an 18:05 failure "11:05 PM" for six mornings |
+| #90 | P3 | OPEN, filed 2026-12-06 | — | S | The Claude CLI exits 143 on the deadline SIGTERM, so the kill takes the failed path; the 80% warning says interrupted |
+| #91 | P2 | OPEN, filed 2026-12-06 | — | S/M | `lib/nightly-security-review.js` cuts the diff at `MAX_DIFF_CHARS` (50000); on both busy days the review saw docs only |
+| #92 | P2 | OPEN, filed 2026-12-06 | — | S | `scripts/watercooler.js` kickoff/retro was a host cron on the Pi; nothing starts it now, and #14 waits on it |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
@@ -627,20 +635,16 @@ work behind an owner's name, which is the opposite of the point.
 
 *Regenerated from the headings. Do not append to it by hand; re-run the command above.*
 
-**P1 — protects or unblocks the live deployment** (8)
+**P1 — protects or unblocks the live deployment** (5)
 
-- **#81** — [A bot post that quotes a task block runs as a task, with the allowlist skipped](#81-a-bot-post-that-quotes-a-task-block-runs-as-a-task-with-the-allowlist-skipped)
-- **#82** — [A task with no repository, and every ASK: answer, runs inside the bridge's work folder](#82-a-task-with-no-repository-and-every-ask-answer-runs-inside-the-bridges-work-folder)
-- **#83** — [The nightly security audit reviews no commits](#83-the-nightly-security-audit-reviews-no-commits)
 - **#56** — [`npm test` fails intermittently inside jest's globalSetup — twice, unreproduced](#56-npm-test-fails-intermittently-inside-jests-globalsetup--twice-unreproduced)
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
 - **#41** — [The NAS is the single point of failure for every stack and every credential, and its exposure has never been established](#41-the-nas-is-the-single-point-of-failure-for-every-stack-and-every-credential-and-its-exposure-has-never-been-established)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 - **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (14)
+**P2 — real gaps, no risk to the running process** (16)
 
-- **#85** — [The secretary's morning briefing deliberates silently for 15 minutes and is refused by the model's safeguards](#85-the-secretarys-morning-briefing-deliberates-silently-for-15-minutes-and-is-refused-by-the-models-safeguards)
 - **#78** — [SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one](#78-sqtools-alerts-reach-the-secretary-but-the-owner-cannot-acknowledge-silence-or-be-nagged-about-one)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
@@ -654,116 +658,20 @@ work behind an owner's name, which is the opposite of the point.
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
+- **#89** — [The task history every agent is given shows UTC times, and the secretary reads them out as local](#89-the-task-history-every-agent-is-given-shows-utc-times-and-the-secretary-reads-them-out-as-local)
+- **#91** — [The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code](#91-the-nightly-audit-cuts-the-diff-at-50-kb-so-on-a-busy-day-it-reviews-the-docs-and-none-of-the-code)
+- **#92** — [The Monday kickoff and Friday retro standups are started by nothing since the Pi died](#92-the-monday-kickoff-and-friday-retro-standups-are-started-by-nothing-since-the-pi-died)
 
-**P3 — nice to have / uncertain ROI** (5)
+**P3 — nice to have / uncertain ROI** (6)
 
 - **#86** — [What each agent's runs would cost is logged once per run and summed nowhere](#86-what-each-agents-runs-would-cost-is-logged-once-per-run-and-summed-nowhere)
 - **#29** — [`gmail-unsubscribe` is a declared agent permission that no code implements](#29-gmail-unsubscribe-is-a-declared-agent-permission-that-no-code-implements)
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
 - **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
+- **#90** — [A task killed at its deadline is reported as failed, while the warning a minute earlier says interrupted](#90-a-task-killed-at-its-deadline-is-reported-as-failed-while-the-warning-a-minute-earlier-says-interrupted)
 
 ## P1 — Protects or unblocks the live deployment
-
-### 81. A bot post that quotes a task block runs as a task, with the allowlist skipped
-**Filed 2026-11-25,** from the security agent's own nightly reports (2026-11-12 to 11-25,
-`#sqtools-ops`: "HIGH-1: Messages the bot posts itself can be run as tasks"), verified in
-code at `d9b61ee`.
-**Problem:** the poll loop lets a message posted by the bot skip `ALLOWED_USER_IDS`
-(`bridge-agent.js:2360`, LOGIC CHANGE 2026-04-01, so scheduled tasks are not dropped), and
-`isTaskMessage` matches `TASK:` anywhere in a message, in any case (`lib/task-parser.js:351`).
-But the bot also posts text it did not write: email subjects and SqTools alerts in agent
-channels, a task's output, a model's answer. A bot post carrying a line-anchored task block
-would have run as that channel's agent. **Boring reading first:** no such run has been seen,
-and most relayed text fails `parseTask`'s line-anchored labels, so the realistic outcome was a
-refused task and a confusing error post; the class is still a full-tool task from outside
-text in `#claude-bridge`, which is why it is P1.
-
-**B32, 2026-11-25 — built.** `lib/bot-task-ledger.js`: every place that posts a task message
-on purpose (the scheduler, `approve <id>` / `approve all`, `/dispatch`, the security
-follow-up's skip-approval path) posts through `postBridgeTask`, which records the channel and
-the ts Slack returned in `$WORK_DIR/bot-task-posts.json` (14-day retention; channel and ts
-only, no text). The poll loop runs a bot-authored `TASK:` only when it is recorded
-(`isBridgePostedTask`); it waits for posts still being recorded first, so the poll cannot read
-one before its poster has written it. A refused bot post that parses as a real task is posted
-to `#sqtools-ops` once; one that only mentions `task:` is logged. A bot `ASK:` still reaches
-the conversation path. An unreadable ledger refuses every bot task and is reported once per
-process (fail closed, loudly). A post that landed but could not be recorded is reported at
-once. Guard: `tests/bot-task-ledger.test.js` (10 of its 18 tests fail against `d9b61ee`), whose
-disk walk fails on any production `chat.postMessage` whose text is a task message
-(`taskMessage`, `buildTaskMessage`, `composed.message`) outside the ledger, with a negative
-control; it found the security follow-up site this item did not list.
-**Left:** the guard sees task text only by those names; a new generator under another name is
-caught only by its first scheduled run being refused and reported. Closes on the first
-scheduled task observed running on the box after the deploy. **Corrected 2026-11-25:** that is the
-07:00 `morning-briefing`, not the 01:00 audit, which since #83 runs in-process and posts no task
-message, so it never meets the ledger. **Close sweep 2026-11-25** (box: self-deployed `7419c29` at 07:34 Toronto, `#sqtools-ops` "Update gate GREEN for 7419c29: 3659 passed, 0 skipped"; owner boot log: Joined 7/7, 5 scheduler jobs, Socket Mode started, Claude CLI check PASSED). Today's 07:00 briefing ran on `d9b61ee`, before the
-ledger was deployed (the bridge started on `bb7d35e` at 07:10), so it does not count. Next: 2026-11-26 07:00.
-
-**Priority:** P1 | **Effort:** Low | **Status:** built 2026-11-25 (B32); closes on the first scheduled task run after deploy
-
----
-
-### 82. A task with no repository, and every ASK: answer, runs inside the bridge's work folder
-**Filed 2026-11-25,** from the nightly audits of 2026-11-13 to 11-25, which report on
-"`update-gate` (slack-agent-bridge), HEAD `d9b61ee` (detached)" and say the working copy may be
-13 days old. Verified at `d9b61ee`: `processTask` starts with `let cwd = WORK_DIR`
-(`bridge-agent.js:744`) and keeps it when there is no `REPO:`; `processConversation` passes
-`cwd: WORK_DIR` (`:2162`). `WORK_DIR` holds every scratch and preserved clone, the update-gate
-checkout, `task-queue.json`, `high-notices.json` and the merge-check cache, and a read-only
-agent's file tools are confined to its cwd (`lib/agent-tools.js`), so that tree is what the
-security, secretary and story agents could read. Not credentials: `.env` and the deploy key
-are in `/bridge`, not `WORK_DIR`.
-
-**B32, 2026-11-25 — built.** A no-repo task runs in its own `mkdtemp` directory, removed in
-`processTask`'s finally; an answer runs in its own, removed in a finally around the call.
-Guard: `tests/llm-scratch-cwd.test.js`, whose disk walk fails on any production `runLLM` /
-`runWithFallback` call passing `cwd: WORK_DIR`, with a negative control.
-**Left:** the nightly audit's own fix is **#83** (B33, merged in `bb7d35e`); this item covers the
-cwd of no-repo tasks and answers. Closes on the first nightly audit after deploy that no longer reports on
-the `update-gate` checkout.
-**Close sweep 2026-11-25** (box: self-deployed `7419c29` at 07:34 Toronto, `#sqtools-ops` "Update gate GREEN for 7419c29: 3659 passed, 0 skipped"; owner boot log: Joined 7/7, 5 scheduler jobs, Socket Mode started, Claude CLI check PASSED). The 2026-11-25 01:01 audit still reported on `/tmp/bridge-agent/update-gate` (`d9b61ee`),
-but it ran on `d9b61ee`, before this code. Next: 2026-11-26 01:00.
-
-**Priority:** P1 | **Effort:** Low | **Status:** built 2026-11-25 (B32); closes on the first audit after deploy
-
----
-
-### 83. The nightly security audit reviews no commits
-**Filed 2026-11-25 (B33). Priority: P1. Status: BUILT on this branch; closes on the first
-nightly report in the security agent's channel that reviews a repository's commits.**
-
-**The defect.** The security agent's 01:00 job, `nightly-audit`, was a `TASK_TEMPLATES`
-entry: a prose instruction ("Review all commits to monitored repos from the last 24 hours")
-posted as a `TASK:` with no `REPO:`. The model got no clone and no git (since 2026-11-07 its
-only tools were Read/Glob/Grep in its cwd), so every night's report said it could not review
-the last 24 hours, or audited whatever happened to be in its cwd (the update-gate checkout, the cwd defect
-#82). The code that CAN do it, `security-review.js` (a `--depth 100` clone and the 24-hour
-diff via `lib/security-review-git.js`), was a host cron script whose runner died with the
-Raspberry Pi; nothing has started it since. Evidence: the security agent's nightly posts,
-read 2026-11-12 to 2026-11-25 (planning file `reports/backlog-batches-2026-11-25.md`;
-point-in-time, Slack is not regenerable from a checkout).
-
-**The fix (B33).** `nightly-audit` is now a `DETERMINISTIC_TASKS` entry
-(`lib/agent-task-catalogue.js`) running `lib/nightly-security-review.js` in-process: code
-clones each `REPOS` entry and reads the window's commits and diff; the model is given them
-in the prompt and runs ONE turn with NO tools (an agent record with no permissions) in an
-EMPTY temp cwd, both temp dirs removed in `finally`; `runLLM`, never `runWithFallback`. The
-report posts in the security agent's channel; the `security_finding` bulletin and the
-security-followup pipeline (CRITICAL/HIGH -> approval queue) are kept; every failure goes
-to `#sqtools-ops`. `ASK: audit` runs it on demand. `security-review.js` shares the module
-and stays as the manual entry point (owner DM + ops). Guard:
-`tests/nightly-security-review.test.js` (real temp repository).
-
-**Left, and why this is not `Closes`:** the box. Whether the security agent's clone of
-each `REPOS` entry succeeds from the container (anonymous HTTPS for a public repo) and the
-first 01:00 report's content are observable only after deploy. Check: the next morning's
-post in the security agent's channel names a repository and its commit count, or says
-"No commits in the last 24 hours".
-**Close sweep 2026-11-25** (box: self-deployed `7419c29` at 07:34 Toronto, `#sqtools-ops` "Update gate GREEN for 7419c29: 3659 passed, 0 skipped"; owner boot log: Joined 7/7, 5 scheduler jobs, Socket Mode started, Claude CLI check PASSED). The 2026-11-25 01:01 audit was the old LLM template on `d9b61ee` ("I couldn't read the
-commit history"); it predates this code. Next: 2026-11-26 01:00.
-
----
 
 ### 56. `npm test` fails intermittently inside jest's globalSetup — twice, unreproduced
 **Filed 2026-09-16, second occurrence the same day.**
@@ -1214,59 +1122,6 @@ found no message posted by the form, so there is no evidence the command has eve
 
 ## P2 — Real gaps, no risk to the running process
 
-### 85. The secretary's morning briefing deliberates silently for 15 minutes and is refused by the model's safeguards
-**Filed 2026-11-25. Priority: P2. Status: BUILT on this branch; closes after a week of 07:00
-briefings in which none runs silent past the cap (or one is cut at the cap and reported).**
-
-**The evidence (operator-supplied, 2026-11-25: `docker logs jt-agent` for both windows, and
-the failure cards in `#sqtools-ops`).** On 2026-11-20 and 11-21 the `morning-briefing` run
-(secretary, `tools: secretary: no tools`, prompt 2985 and 3186 bytes on stdin) was silent for
-907 s and 805 s (`maxQuietMs`), took 3 turns, cost $2.65 and $2.63, and exited 1 with
-"API Error: Opus 5.5's safeguards flagged this message ... Details: `[reasoning_extraction]`"
-(request ids `req_011ChEAQ5xhpMRPyx1a2mNRt`, `req_011ChG45VYpA2HAcmmcbiLAX`). 11-24 went
-silent the same way (835 s, stall alert at 07:10) and finished. A normal run is about 20 s,
-1 turn, $0.06 (11-22, 11-23, 11-25). The coordinator's read of the task history puts the slow
-runs at roughly every other day since 11-07 (11-08, 11-11 failed, 11-13, 11-15, 11-18, 11-20,
-11-21, 11-24).
-
-**What it does not track.** The SqTools alert subjects in the prompt for those mornings
-(`agents/secretary/memory/sqtools-alerts.json`, pasted the same day) are ordinary: the bad
-and good mornings carry the same kinds (automation digest, min-stock, logged errors; 11-22,
-a fast morning, carried four "Database Connection Lost"). No email body reaches the prompt,
-only SqTools subjects. The prompt itself is not recorded, so the trigger word, if there is
-one, is unverified. The boring reading: the same kind of prompt, deliberated at length
-nondeterministically.
-
-**Why the prompt invites it.** The template asked for the weather, "any urgent emails or
-messages from overnight" and holidays. The secretary's context (`buildSecretaryContext`)
-carried none of them, and since 2026-11-07 her run has no tools. Nothing bounded the run: the
-box's task deadline let it reach 917 s.
-
-**The fix.**
-1. `buildSecretaryContext` adds the weather and today's holidays and pet awareness dates
-   (`buildDayFactsLines`, the same sources the morning digest uses), each bounded at 8 s and
-   stated as unavailable when it fails.
-2. The `morning-briefing` template asks only for those facts, says she has no tools, and
-   says to name an empty section in one line.
-3. `lib/agent-tools.js` `runDeadline`: a Claude run whose agent resolves to no tools has its
-   deadline capped at `NO_TOOLS_TIMEOUT_MS` (default 5 min, `0` off), enforced in the
-   adapter, so every no-tools caller (briefing, no-tools ASK answers, the nightly audit at
-   about 93 s) is covered. A run with any tool keeps its caller's deadline. This is the
-   wall-clock half of #59 for the runs where a tool loop cannot be the cause.
-4. The model. The Claude adapter ignored `options.model`, so a definition's `llm_model`
-   never reached the CLI and every claude agent ran on the CLI default (the refusal names
-   it). The adapter now passes `--model` (`claudeModelArgs`, refusing a value not shaped
-   like a model id), and the secretary declares `llm_model: claude-sonnet-5-5` (owner's
-   question 2026-11-25: "do we need opus for our secretary?"). Every other agent declares
-   no model and is unchanged.
-
-Guard: `tests/morning-briefing.test.js` (the pre-#85 template is its negative control; the
-cap is proven on the real adapter with a stub).
-
-**Left:** observing the briefings on the box after deploy. **Close sweep 2026-11-25** (box: self-deployed `7419c29` at 07:34 Toronto, `#sqtools-ops` "Update gate GREEN for 7419c29: 3659 passed, 0 skipped"; owner boot log: Joined 7/7, 5 scheduler jobs, Socket Mode started, Claude CLI check PASSED). The 2026-11-25 07:00 briefing
-(20 s, weather still "couldn't get a live forecast") ran on `d9b61ee`, before #85 (`d83f029`,
-PR #109) was deployed at 07:19, so the week starts 2026-11-26.
-
 ### 78. SqTools alerts reach the secretary, but the owner cannot acknowledge, silence or be nagged about one
 **Filed 2026-11-02,** by the change that built the intake (owner request 2026-11-02; the
 requirements are the owner's of 2026-10-02, recorded under "Secretary email intake" in the
@@ -1332,6 +1187,23 @@ same steps as `/dispatch`, #43), and no press has been observed. Items 2 and 3 r
 SqTools' template). An unreadable body stays at `review`, never at "no discrepancies".
 
 Regenerate the observed misfiling: search `#email-monitor-agent` for `[SqTools]`.
+
+**Close sweep 2026-12-06 (at `7ea8afa`), two observations from `#secretary-inbox`, 2026-11-25 to
+12-06.** Item 1 is still open: every post still carries its buttons, so no press has landed
+(Socket Mode and Interactivity unconfirmed). (a) **The short id shown is often ambiguous.**
+`shortId` is the first 6 characters of the Gmail id (`lib/sqtools-alert-ack.js:38`), and SqTools
+sends its nightly mails within seconds of each other, so they share the prefix: 2026-12-06 09:00
+shows `1a2496` on two different alerts, 2026-11-26 shows `1a215e` on three. `ASK: ack 1a2496
+close` is then refused as ambiguous, so the verb fallback the post advertises does not work for
+exactly the alerts that arrive together. The buttons carry the full id and are unaffected. Fix
+shape: show the shortest prefix that is unique among the alerts in that post (or among open
+alerts). (b) **SqTools subjects the catalogue does not know arrive every day as "need you".**
+"Daily report — JT Pets: Min Stock Auto-Adjustment: N reduced, M increased", "Daily report:
+Loyalty: N new item(s) not in any offer" and "<item> went below zero (-N)" are posted as
+`Unrecognised SqTools alert` (orange, needs the owner) on most days. Unrecognised is the
+designed fallback; the work is adding those subjects to `lib/sqtools-alerts.js` with a severity
+(the Min Stock report was routine in the 2026-11-02 reading above). Regenerate: read
+`#secretary-inbox` for `Unrecognised SqTools alert`.
 
 **Priority:** P2 | **Effort:** M | **Status:** intake built; acknowledgement verb and buttons built 2026-11-07, a real button press not yet observed
 
@@ -1681,6 +1553,15 @@ option inherits the whole environment too, and there are 14 child-process call s
 (`grep -rnE "\b(spawn|spawnSync|execFileSync|execFile)\(" --include=*.js . | grep -v node_modules | grep -v '/tests/' | wc -l`).
 Trimming any of them is this item's decision, not a side change — and trimming alone buys
 little while the same process can read `/bridge/.env` from disk.
+
+**2026-12-06 (close sweep), one more consequence recorded here rather than filed.** The
+security agent's 2026-11-26 audit (`#sqtools-alerts`, 01:00, MEDIUM) points out that the #81
+bot-task ledger, `$WORK_DIR/bot-task-posts.json`, is a plain file the full-tool agents
+(bridge, code-bridge, code-sqtools, `--dangerously-skip-permissions`) can write, so a prompt
+injection inside one of those runs could add a `{channel, ts}` entry and make a relayed message
+run as a task. That is this item's class (a task can write the deployment's state), not a new
+defect in #81: the same runs can already write `.env`. Whichever shape is chosen here should
+take the ledger out of their reach too (or sign entries with a key they cannot read).
 
 **Priority:** P2 | **Effort:** Low to accept and record; Medium to narrow.
 **Risk:** Changing it is Medium — every narrowing shape can break task execution or the
@@ -2518,6 +2399,65 @@ names only mail he agrees mattered. Phase 1 alone does not close it.
 
 ---
 
+### 89. The task history every agent is given shows UTC times, and the secretary reads them out as local
+**Filed 2026-12-06** (close sweep at `7ea8afa`).
+**Problem:** `memory/memory-context.js` `buildTaskContext` writes each recent task as
+`- [${task.completedAt || task.failedAt || task.created}] ...` (line 52): the raw ISO string,
+which is UTC. That context goes into every task prompt and every ASK: answer
+(`lib/task-prompt.js`, `lib/conversation-answer.js`). The model reads the clock time as local.
+**Observed:** story-bot's draft failed 2026-11-27 at 18:05 Toronto (`#sqtools-ops` result
+card). The secretary's briefings on 11-28, 11-29, 11-30, 12-01, 12-02 and 12-03 said it
+"failed on Nov 27 at 11:05 PM" or "last night (11:05 PM)": 23:05 is the UTC time. A wrong
+fact reached the owner six mornings running.
+**Fix:** render the timestamp with `lib/time-format.js` `formatTimestamp` (the helper #32
+made for bulletins), so the time carries its zone; the same for "started:" on active tasks
+(line 63). Regression test: a history entry at 2026-11-27T23:05Z renders as 18:05 Toronto.
+`tests/time-format.test.js`'s enumerating guard looks for bulletin renderings only, which is
+why it did not catch this one; widen it to every timestamp that reaches a prompt.
+**Priority:** P2 | **Effort:** S | **Status:** open
+
+---
+
+### 91. The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code
+**Filed 2026-12-06** (close sweep at `7ea8afa`), from the audit's own reports (#83 closed the
+same day: it does review commits now).
+**Problem:** `lib/nightly-security-review.js` passes `diff.slice(0, MAX_DIFF_CHARS)` (50000,
+line 37) and tells the model it was cut. The diff is ordered by path, so docs (`CLAUDE.md`,
+`WORK-TODO.md`) come first and fill it. **Observed in `#sqtools-alerts`:** 2026-11-26 (14
+commits) "the visible part contains only `.env.example`, `CLAUDE.md`, `Dockerfile` and
+`WORK-TODO.md`"; 2026-12-06 (3 commits) "None of the new modules' source was in the diff".
+The model said so both times, so nothing was reported falsely clean, but whether it says so
+depends on the model, and the two days the code changed most were the two days it went
+unreviewed.
+**Fix shape (from the report itself):** split the window per commit or per file and review it
+in several turns under the same cap per turn, code before docs; and have the code, not the
+model, append the list of files that were not reviewed, so a cut review can never read as
+complete. Optionally a deterministic pre-scan (eval/exec, token shapes from
+`lib/redact-secrets.js`, `package.json` changes) whose findings are posted whatever the model
+says (the 11-26 report's LOW).
+**Priority:** P2 | **Effort:** S/M | **Status:** open
+
+---
+
+### 92. The Monday kickoff and Friday retro standups are started by nothing since the Pi died
+**Filed 2026-12-06** (close sweep at `7ea8afa`).
+**Problem:** `scripts/watercooler.js kickoff|retro` was run by host cron on the Raspberry Pi
+(its header and `CLAUDE.md` → Team Standup still give the cron lines). The Pi is dead and the
+NAS runs no such cron for the bridge; the bridge agent's `watercooler: cron: "0 17 * * 5"`
+key is read by no code. So neither standup has run on its own since the move, and #14 (the
+retro feeds story-bot's Friday draft) cannot be observed. `ASK: standup` still runs one by
+hand. **Evidence:** `grep -rn "\.watercooler\b\|scripts/watercooler" --include=*.js lib
+bridge-agent.js` (no scheduler reads it); no standup post in `#sqtools-ops` 2026-11-22 to
+12-06.
+**Fix shape:** the same move #83 made for the audit: two `DETERMINISTIC_TASKS` entries
+(`watercooler-kickoff`, `watercooler-retro`) that call `runStandup` in-process, scheduled from
+the declaration (the bridge agent's `watercooler` key becomes a real `schedule`, or the two
+crons move onto it), with the retro at 17:00 Friday so story-bot's 18:00 draft follows it.
+Correct `CLAUDE.md` → Team Standup in the same change.
+**Priority:** P2 | **Effort:** S | **Status:** open
+
+---
+
 ## P3 — Nice to have / uncertain ROI
 
 ### 86. What each agent's runs would cost is logged once per run and summed nowhere
@@ -2637,6 +2577,15 @@ bulletin board on a temp file). **Left, and why not Closes:** a real Friday, the
 followed by the 18:00 `draft-weekly-posts` in story-bot's channel, with the draft drawing on the
 retro. Observable in Slack after deploy; close on that.
 
+**Close sweep 2026-12-06: this cannot close as written, because the retro does not run.** The
+Friday 17:00 retro (and the Monday 08:30 kickoff) are started only by the host cron lines in
+`scripts/watercooler.js` (`node scripts/watercooler.js retro`), whose host was the Raspberry
+Pi. Nothing in the bridge schedules them: the bridge agent's `watercooler: cron` key is read
+by no code (`grep -rn "\.watercooler\b" --include=*.js lib bridge-agent.js` finds nothing
+outside `lib/watercooler*.js`), and `#sqtools-ops` 2026-11-22 to 12-06 holds no standup post.
+story-bot's 2026-12-04 18:00 draft therefore had no retro to draw on. Filed as **#92**; this
+item closes on the first Friday draft after #92 lands.
+
 **Priority:** P3 | **Effort:** Low-Medium | **Status:** aggregation built 2026-11-07; close on the first Friday draft that uses it
 
 ---
@@ -2649,6 +2598,24 @@ I/O there, archive on completion.
 **Effort:** High. **ROI:** probably only audit/compliance.
 
 **Priority:** P3 | **Effort:** High | **Status:** open
+
+---
+
+### 90. A task killed at its deadline is reported as failed, while the warning a minute earlier says interrupted
+**Filed 2026-12-06** (close sweep at `7ea8afa`).
+**Observed in `#sqtools-ops`, 2026-11-27:** at 18:04 "Task still running after 4 min of its 5
+min limit ... A killed task is reported as interrupted"; at 18:05 the result card ":x: Task
+failed ... Exit code 143 (killed by SIGTERM)". The run was story-bot's draft, killed by the
+#85 no-tools cap after 300 s of silence (the next week's draft took 24 s).
+**Why:** the adapter's interrupted path is `code === null` with a signal
+(`lib/llm-adapter-claude.js`, the `close` handler); the Claude CLI catches SIGTERM and exits
+143 itself, so a deadline kill takes the failed path. The card is honest; the warning
+(`lib/deadline-warning.js`) and `CLAUDE.md` (`TASK_TIMEOUT_MS`, "the deadline still SIGTERMs
+into the interrupted path") are not.
+**Fix:** decide which is right (owner's call, both are defensible: a deadline kill is the
+run's failure, a restart kill is not) and make the warning, the card and the docs say the
+same. If "failed", only the warning text and the doc line change.
+**Priority:** P3 | **Effort:** S | **Status:** open
 
 ---
 
