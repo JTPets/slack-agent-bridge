@@ -31,7 +31,7 @@ describe('the hub', () => {
         const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'process-task.js'), 'utf8');
         for (const name of SPOKES) expect(src).toContain(`require('./${name}')`);
         const steps = [
-            'await beginTask(', 'taskMemory.startRecord(', 'await prepareWorkspace(', 'await buildTaskPrompt(',
+            'await beginTask(', 'taskMemory.startRecord(', 'await splitIntoSubtasks(', 'await prepareWorkspace(', 'await buildTaskPrompt(',
             'await runTaskLlm(', 'await deliverInterrupted(', 'await deliverCompleted(', 'await afterCompletion(',
             'await deliverFailure(', 'await cleanupWorkspace(', 'taskMemory.clearWorkingMemory(', 'releaseTaskLock(',
         ];
@@ -50,7 +50,10 @@ describe('the hub', () => {
             .filter((f) => /moved out of bridge-agent\.js processTask/i
                 .test(fs.readFileSync(path.join(__dirname, '..', 'lib', f), 'utf8').replace(/\s*\n \*\s*/g, ' ')))
             .map((f) => f.replace(/\.js$/, ''));
-        expect(moved.sort()).toEqual([...SPOKES].sort());
+        // LOGIC CHANGE 2026-12-06 (WORK-TODO #94): task-split was written as a spoke, never
+        // moved, so every moved module is declared and every declared spoke exists.
+        expect(moved.filter((m) => !SPOKES.includes(m))).toEqual([]);
+        for (const s of SPOKES) expect(fs.existsSync(path.join(__dirname, '..', 'lib', `${s}.js`))).toBe(true);
     });
 });
 
