@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-06** building and closing **#91** (the nightly review in per-file parts, code first, coverage by code) those print **22** open items — **5** P1, **12** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** closing **#47** and **#51** on the first branch pushed from the box (dd64126), those print **23** open items — **5** P1, **13** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** closing **#78** on the owner's first button press and filing its remainder as **#93**, those print **25** open items — **5** P1, **15** P2, **5** P3 — and no duplicate ID.
@@ -478,7 +480,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #85 | P2 | **CLOSED 2026-12-06** (close sweep, purged) | — | — | Eleven 07:00 briefings 2026-11-26 to 12-06 in `#sqtools-ops`, every one "Task completed" in 9-11 s, none silent |
 | #89 | P2 | **CLOSED 2026-12-06** (built, purged) | — | — | `lib/time-format.js` `formatPromptTime`; task history, active tasks and the jester's digest window render `Nov 27, 6:05 PM Toronto time`. Guard `tests/prompt-timestamps.test.js` |
 | #90 | P3 | **CLOSED 2026-12-06** (built, purged) | — | — | A deadline kill rejects as `deadlineStopError` ("Stopped at its 300s deadline ..."), whether the child dies by the signal or exits 143; the warning says failed. Owner may flip to interrupted. Guard `tests/llm-runner-deadline.test.js` |
-| #91 | P2 | OPEN, filed 2026-12-06 | — | S/M | `lib/nightly-security-review.js` cuts the diff at `MAX_DIFF_CHARS` (50000); on both busy days the review saw docs only |
+| #91 | P2 | **CLOSED 2026-12-06** | — | S/M | `lib/diff-parts.js`: per-file parts, code first, one turn per part, coverage and deterministic checks written by code; `tests/diff-parts.test.js` runs the real reviewRepo on a repo where the old slice held no code |
 | #92 | P2 | OPEN, filed 2026-12-06 | — | S | `scripts/watercooler.js` kickoff/retro was a host cron on the Pi; nothing starts it now, and #14 waits on it |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
@@ -663,7 +665,6 @@ work behind an owner's name, which is the opposite of the point.
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
-- **#91** — [The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code](#91-the-nightly-audit-cuts-the-diff-at-50-kb-so-on-a-busy-day-it-reviews-the-docs-and-none-of-the-code)
 - **#92** — [The Monday kickoff and Friday retro standups are started by nothing since the Pi died](#92-the-monday-kickoff-and-friday-retro-standups-are-started-by-nothing-since-the-pi-died)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 
@@ -2223,27 +2224,6 @@ a path to a task (#81).
 **Close condition:** all three phases built, and the owner's first briefing after phase 3
 names only mail he agrees mattered. Phase 1 alone does not close it.
 **Priority:** P2 | **Effort:** M | **Status:** phase 1 built; phase 2 design to the owner
-
----
-
-### 91. The nightly audit cuts the diff at 50 KB, so on a busy day it reviews the docs and none of the code
-**Filed 2026-12-06** (close sweep at `7ea8afa`), from the audit's own reports (#83 closed the
-same day: it does review commits now).
-**Problem:** `lib/nightly-security-review.js` passes `diff.slice(0, MAX_DIFF_CHARS)` (50000,
-line 37) and tells the model it was cut. The diff is ordered by path, so docs (`CLAUDE.md`,
-`WORK-TODO.md`) come first and fill it. **Observed in `#sqtools-alerts`:** 2026-11-26 (14
-commits) "the visible part contains only `.env.example`, `CLAUDE.md`, `Dockerfile` and
-`WORK-TODO.md`"; 2026-12-06 (3 commits) "None of the new modules' source was in the diff".
-The model said so both times, so nothing was reported falsely clean, but whether it says so
-depends on the model, and the two days the code changed most were the two days it went
-unreviewed.
-**Fix shape (from the report itself):** split the window per commit or per file and review it
-in several turns under the same cap per turn, code before docs; and have the code, not the
-model, append the list of files that were not reviewed, so a cut review can never read as
-complete. Optionally a deterministic pre-scan (eval/exec, token shapes from
-`lib/redact-secrets.js`, `package.json` changes) whose findings are posted whatever the model
-says (the 11-26 report's LOW).
-**Priority:** P2 | **Effort:** S/M | **Status:** open
 
 ---
 
