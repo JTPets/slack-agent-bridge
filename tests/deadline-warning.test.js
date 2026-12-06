@@ -35,8 +35,8 @@ describe('formatDeadlineWarning', () => {
 
 test('WORK-TODO #90: the warning says what the kill is reported as, the same as the result', () => {
     const text = formatDeadlineWarning({ description: 'x', elapsedMs: 240000, remainingMs: 60000, timeoutMs: 300000 });
-    expect(text).toMatch(/reported as failed \(stopped at its deadline\)/);
-    expect(text).not.toMatch(/interrupted/);
+    expect(text).toMatch(/reported as interrupted \(stopped at its deadline\)/);
+    expect(text).not.toMatch(/as failed/);
     const { deadlineStopError } = require('../lib/llm-errors');
     expect(deadlineStopError({ timeout: 300000, capped: true, code: 143, signal: null }).message)
         .toMatch(/^Stopped at its 300s deadline/);
