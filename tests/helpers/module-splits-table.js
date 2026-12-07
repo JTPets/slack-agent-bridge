@@ -98,7 +98,7 @@ const SPLITS = [
     },
     {
         facade: 'lib/agent-context.js',
-        parts: ['lib/agent-context-sources.js', 'lib/agent-context-ops.js', 'lib/agent-context-voices.js'],
+        parts: ['lib/agent-context-sources.js', 'lib/agent-context-ops.js', 'lib/agent-context-voices.js', 'lib/agent-context-secretary.js'],
         exports: [
             'buildEnrichedPrompt', 'buildAgentDataContext', 'buildSecretaryContext', 'buildSecurityContext',
             'buildJesterContext', 'buildStoryBotContext', 'buildCodeAgentContext', 'buildGenericContext',
