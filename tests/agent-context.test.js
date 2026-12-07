@@ -115,33 +115,30 @@ describe('agent-context', () => {
             expect(context).toContain('No events scheduled.');
         });
 
-        // LOGIC CHANGE 2026-03-28: Added tests for priority grouping and limit of 5
-        it('should group tasks by priority and limit to 5', async () => {
+        // LOGIC CHANGE 2026-12-07: this test used to assert the context stopped at 5 tasks
+        // ("2 more tasks not shown"). That cut was the defect: asked about her list in a
+        // reply, the secretary could see 5 of 43. It now asserts every task, in order.
+        it('lists every pending task, highest priority first, with agent id and step', async () => {
             googleCalendar.getAllTodayEvents.mockResolvedValue([]);
             googleCalendar.getAllTomorrowEvents.mockResolvedValue([]);
             ownerTasks.getPendingTasks.mockReturnValue([
-                { description: 'High 1', priority: 'high', agentName: 'A' },
-                { description: 'High 2', priority: 'high', agentName: 'B' },
-                { description: 'Medium 1', priority: 'medium', agentName: 'C' },
-                { description: 'Low 1', priority: 'low', agentName: 'D' },
-                { description: 'Medium 2', priority: 'medium', agentName: 'E' },
-                { description: 'Low 2', priority: 'low', agentName: 'F' },
-                { description: 'High 3', priority: 'high', agentName: 'G' },
+                { description: 'High 1', priority: 'high', agentName: 'A', agentId: 'a', taskIndex: 0 },
+                { description: 'High 2', priority: 'high', agentName: 'B', agentId: 'b', taskIndex: 2 },
+                { description: 'High 3', priority: 'high', agentName: 'G', agentId: 'g', taskIndex: 0 },
+                { description: 'Medium 1', priority: 'medium', agentName: 'C', agentId: 'c', taskIndex: 0 },
+                { description: 'Medium 2', priority: 'medium', agentName: 'E', agentId: 'e', taskIndex: 0 },
+                { description: 'Low 1', priority: 'low', agentName: 'D', agentId: 'd', taskIndex: 0 },
+                { description: 'Low 2', priority: 'low', agentName: 'F', agentId: 'f', taskIndex: 4 },
             ]);
 
             const context = await agentContext.buildSecretaryContext();
 
-            // Should include top 5 by priority (high first)
-            expect(context).toContain('High 1');
-            expect(context).toContain('High 2');
-            expect(context).toContain('High 3');
-            expect(context).toContain('Medium 1');
-            expect(context).toContain('Medium 2');
-            // Low priority should be cut off (only 5 shown)
-            expect(context).not.toContain('Low 1');
-            expect(context).not.toContain('Low 2');
-            // Should show count of remaining
-            expect(context).toContain('2 more tasks not shown');
+            expect(context).toContain('PENDING OWNER TASKS (all 7');
+            const order = ['High 1', 'High 2', 'High 3', 'Medium 1', 'Medium 2', 'Low 1', 'Low 2'].map(d => context.indexOf(d));
+            expect(order.every(i => i > 0)).toBe(true);
+            expect([...order].sort((x, y) => x - y)).toEqual(order);
+            expect(context).toContain('[LOW] [F] (f step 5) Low 2');
+            expect(context).not.toContain('not shown');
         });
 
         it('should include agent name in task output', async () => {
