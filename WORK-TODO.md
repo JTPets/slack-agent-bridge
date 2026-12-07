@@ -490,7 +490,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #92 | P2 | **CLOSED 2026-12-06** | — | S | deterministic tasks `watercooler-kickoff`/`watercooler-retro` scheduled from the bridge agent's `schedules:` map; `ASK: kickoff standup` now runs a kickoff; `tests/standup-schedule.test.js` |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
-| #95 | P3 | Being built 2026-12-06 | — | L | Owner (Q26): bot memory as a Markdown vault on the NAS; topic notes, map, word index, dedup, suggested saves |
+| #95 | P3 | Phase 1 built 2026-12-06 | — | M | Bot memory vault built (remember/forget/memory, lookup into prompts); phase 2: suggested saves, email capture, attachments |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
@@ -681,7 +681,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
 - **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
-- **#95** — [Bot memory every agent can read: the format is undecided](#95-bot-memory-every-agent-can-read-the-format-is-undecided)
+- **#95** — [Bot memory every agent can read: phase 2 (suggested saves, email capture, attachments)](#95-bot-memory-every-agent-can-read-phase-2-suggested-saves-email-capture-attachments)
 
 ## P1 — Protects or unblocks the live deployment
 
@@ -2402,7 +2402,7 @@ which of his notifications it adds, and prefers a thread reply or a digest line 
 
 ---
 
-### 95. Bot memory every agent can read: the format is undecided
+### 95. Bot memory every agent can read: phase 2 (suggested saves, email capture, attachments)
 **Filed 2026-12-06,** from the owner's answer to Q26 (`#bot-memory`): "all agents should be
 able to read bot memory, and I dont know if a channel is the right format, or a file, or a
 db". **Proposal, nothing built:**
@@ -2481,7 +2481,20 @@ db". **Proposal, nothing built:**
   every write, so a bad edit is one revert and the history is the audit log; no remote is needed.
   Agents read it through the bridge, not through an MCP server, so no agent holds a write path.
 - `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
-**Priority:** P3 | **Effort:** M | **Status:** proposed 2026-12-06; awaiting the owner's choice
+- **Phase 1 BUILT 2026-12-06** (owner chose the Markdown vault): `lib/memory-vault.js` (vault at
+  `BOT_MEMORY_DIR`, default `$WORK_DIR/bot-memory`: `topics/<topic>.md` with `## Current` and
+  `## Past`, `inbox/`, generated `index.md`, `words.json`, `RULES.md`, a local git commit per
+  write), `lib/memory-vault-note.js` (closed topics owner/store/vendors/staff/marketing/sqtools/
+  bridge/general, the bullet format), `lib/memory-vault-words.js` (word index, the 80% duplicate
+  rule, rarity scoring), `lib/memory-commands.js` (`ASK: remember [topic:] fact [(replaces id)]
+  [(until date)]`, `forget <id>`, `memory [topic | find words]`; remember/forget run in any bot
+  channel) and `lib/memory-vault-context.js` (top 15 facts within the agent's `memory_topics:`,
+  8 KB cap, injected into ASK: answers and TASK: prompts). A bullet written by hand in Obsidian
+  is read as a fact. Guard: `tests/memory-vault.test.js`.
+- **Phase 2, open:** Save/Skip suggested saves from agent replies; bare `remember:` without
+  `ASK:`; email capture ("Remember" subject from the owner); attachments (needs `files:read`);
+  the monthly "still true?" post.
+**Priority:** P3 | **Effort:** M | **Status:** phase 1 built 2026-12-06; phase 2 open
 
 ---
 

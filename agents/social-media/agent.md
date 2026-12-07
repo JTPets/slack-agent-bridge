@@ -13,6 +13,11 @@ denied:
   - github-write
   - file-system-write
   - payment-processing
+memory_topics:
+  - owner
+  - marketing
+  - store
+  - general
 priority: 2
 max_turns: 30
 memory_dir: agents/social-media/memory

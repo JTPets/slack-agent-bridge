@@ -12,6 +12,12 @@ permissions:
 denied:
   - github-write
   - file-system-write
+memory_topics:
+  - owner
+  - store
+  - vendors
+  - staff
+  - general
 priority: 2
 max_turns: 20
 memory_dir: agents/secretary/memory
