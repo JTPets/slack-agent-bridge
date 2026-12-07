@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-07** closing **#86** on the owner's paste of the first weekly run-cost line from the box (posted Monday 2026-12-07, 33 runs over 2026-12-01..07), and recording that line on **#59**, those print **20** open items — **4** P1, **11** P2, **5** P3 — and no duplicate ID.
+
 On **2026-12-06** building and closing **#94** (a complex TASK: split into approved subtasks) those print **21** open items — **4** P1, **11** P2, **6** P3 — and no duplicate ID.
 
 On **2026-12-06** recording the owner's answers (closing **#41** on his word, filing **#94** and **#95**) those print **22** open items — **4** P1, **12** P2, **6** P3 — and no duplicate ID.
@@ -492,7 +494,6 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
 | #95 | P3 | Phase 1 built 2026-12-06 | — | M | Bot memory vault built (remember/forget/memory, lookup into prompts); phase 2: suggested saves, email capture, attachments |
 | #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
-| #86 | P3 | OPEN | — | S | Per-agent daily rollup of the CLI's estimated run cost and turns, which is logged once per run and kept nowhere |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
 | #76 | P3 | **CLOSED 2026-11-07** (B18, purged) | B18 | S | Calendar, holiday, standup and staff-clock days in Toronto time (`lib/time-format.js` zoned helpers); `tests/timezone-explicit.test.js` now fails on a local-field Date read |
@@ -676,7 +677,6 @@ work behind an owner's name, which is the opposite of the point.
 
 **P3 — nice to have / uncertain ROI** (6)
 
-- **#86** — [What each agent's runs would cost is logged once per run and summed nowhere](#86-what-each-agents-runs-would-cost-is-logged-once-per-run-and-summed-nowhere)
 - **#29** — [`gmail-unsubscribe` is a declared agent permission that no code implements](#29-gmail-unsubscribe-is-a-declared-agent-permission-that-no-code-implements)
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
@@ -2098,6 +2098,8 @@ and 11-21. The `[run-stats]` lines on the box are the next input.
 the longest repeat. That replaces the log paste below as the regeneration command for
 setting N and the wall-clock bound; nothing is set from it yet.
 
+**2026-12-07 — the first weekly line from the box** (owner paste, point-in-time; regenerate with `ASK: runs 7`): 33 runs over 2026-12-01..07, all from agents with no tools: security 15 (p95 1.5 min, longest quiet gap 20.7 s), secretary 9 (p95 8.5 s), story-bot 8, jester 1; longest repeat 0 everywhere, no stall or loop alert. **No TASK: run by a tool-holding agent (bridge, code-bridge, code-sqtools) is in the week**, and those are the runs the turn cap governs, so this week sets no threshold for them. It does show the run watch's defaults are far from tripping on the no-tools runs: the longest quiet gap seen is 20.7 s against `TASK_STALL_MS` 10 min. Still open: the stall N and the wall-clock bound, set from code-agent runs once some appear in `ASK: runs`.
+
 **Related, not duplicated:** **#20** records that `MAX_TURNS` names four different quantities
 and that the env var is dead config. That is a naming/wiring defect; this item is about what
 the ceiling should *be*. Both touch `lib/task-parser.js`; neither subsumes the other.
@@ -2241,38 +2243,6 @@ today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
 ---
 
 ## P3 — Nice to have / uncertain ROI
-
-### 86. What each agent's runs would cost is logged once per run and summed nowhere
-**Filed 2026-11-25. Priority: P3 (owner: "worth tracking ... but not a priority").
-Status: BUILT (B40, 2026-11-25); closes when `ASK: runs` on the box shows runs recorded after the deploy.**
-
-**B40, 2026-11-25 — built.** `lib/run-stats-store.js` keeps one record per Claude run
-(`$WORK_DIR/run-stats.json`, 30 days, 5000 runs) from the one write site in
-`lib/llm-adapter-claude.js`; the `[run-stats]` log line is unchanged. `ASK: runs [days]`
-(`lib/run-stats-report.js`, default 7, max 30) reports per agent: runs, failed runs,
-estimated cost, turns, p50/p95 duration, longest and p95 quiet gap, longest repeat, stall
-and loop alerts, then cost per Toronto day, and says the cost is an API-price estimate.
-Per-run records, not `lib/llm-metrics.js` day sums, because a p95 needs each run. Guard:
-`tests/run-stats.test.js` (the real adapter with a stub binary writes the record).
-**Left:** the optional weekly line; runs before the deploy exist only in the container log.
-
-**2026-12-06 — the weekly line is built.** `lib/run-stats-weekly.js`, checked by
-`lib/background-watches.js` every `RUN_STATS_WEEKLY_CHECK_MS` (default 1 h, `0` off): on
-Monday from 08:00 Toronto the 7-day `runs` report is posted to `#sqtools-ops`, once a week
-(the week recorded in `$WORK_DIR/run-stats-weekly.json` only after the post landed, so a
-restart does not post twice and a failed post is retried). Guard:
-`tests/run-stats-weekly.test.js`. Nothing is left to build; the close is the box observation.
-
-Every Claude run logs `[run-stats]` with `costUsd` (the CLI's `total_cost_usd`, an
-API-price estimate; billing is subscription usage through `CLAUDE_CODE_OAUTH_TOKEN`, so it
-is not an invoice) and `numTurns` (`lib/claude-stream-watch.js`). Nothing keeps it: it lives
-only in the container log. #85 is how it was noticed: two failed briefings logged about $2.63
-each against a normal $0.06.
-
-**Wanted:** a per-agent, per-day rollup of estimated cost, turns and wall time, kept the way
-`lib/llm-metrics.js` keeps verdicts (day buckets, retention), readable by a command and
-optionally a weekly line. Say plainly that it is an estimate. Grep first: `lib/llm-metrics.js`
-already buckets per agent per day and is the likely owner.
 
 ### 29. `gmail-unsubscribe` is a declared agent permission that no code implements
 **BLOCKED — OWNER DECISION.** Drop the permission and the three rules-file keys as
