@@ -781,7 +781,7 @@ Revert = restore the `.bak` and recreate.
 | `mem_limit` / `cpus` / `pids_limit` | A task's `npm ci` + jest burst starving the production database — the same reasoning as CLAUDE.md's ollama systemd fence | Set too low, the container is OOM-killed mid-task and looks like a crash. Tune to the box. |
 | `security_opt: no-new-privileges`, `cap_drop: ALL` | Privilege escalation from the task shell | An `npm` postinstall needing a capability would break. Unlikely here; not impossible. |
 | Read-only `/bridge` + writable sub-path | The real #27 exposure | **Not a one-line change** — the start command runs `npm ci` into `/bridge/node_modules` and the CLI installs into `/bridge/.npm-global`, both of which need write. It requires moving those and `WORK_DIR` first, and it interacts with #25. Do not attempt it as part of a hardening pass. |
-| A second uid for task execution, or a child container | The real #27 exposure | The genuine fix, and the largest. Out of scope for an appliance hardening pass; it stays in #27. |
+| A second uid for task execution, or a child container | The real #27 exposure | The genuine fix, and the largest. Out of scope for an appliance hardening pass; it moved to #57 when #27 closed (2026-12-08). |
 
 **The `:ro` on `/repo` is the one containment boundary this deployment has.** It is the
 reason a bridge-side compromise cannot damage SqTools. `docker-compose.example.yml` now
