@@ -493,7 +493,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
 | #95 | P3 | Phase 1 built 2026-12-06 | — | M | Bot memory vault built (remember/forget/memory, lookup into prompts); phase 2: suggested saves, email capture, attachments |
-| #93 | P2 | OPEN, filed 2026-12-06 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
+| #93 | P2 | OPEN, filed 2026-12-06; parts 1-2 built 2026-12-08 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
 | #76 | P3 | **CLOSED 2026-11-07** (B18, purged) | B18 | S | Calendar, holiday, standup and staff-clock days in Toronto time (`lib/time-format.js` zoned helpers); `tests/timezone-explicit.test.js` now fails on a local-field Date read |
@@ -2253,7 +2253,19 @@ today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
 **Unverified (from #78):** that the stripped body of a real Cycle Count Report carries the
 `Discrepancies Found: N` text the classifier reads; an unreadable body stays at `review`.
 
-**Priority:** P2 | **Effort:** S (1, 2); 3 is SqTools; 4 waits on a design | **Status:** open
+**Parts 1 and 2 BUILT 2026-12-08.** (1) The post, the buttons and `ASK: ack` show each alert's
+shortest Gmail-id prefix (6 or more) unique among the recorded alerts (`lib/sqtools-alert-ack.js`
+`shortId(id, ids)`); a prefix made shared by a later alert resolves to the one still waiting.
+(2) A `Daily report — <merchant>: ` or `Daily report: ` prefix is removed before the catalogue
+is matched, so the Min Stock report is `info` and the Loyalty gap `review`, as catalogued; "<item>
+went below zero (-N)" is a new kind, `below_zero`, **INFO** (posted, no acknowledgement; the
+owner's fewer-alerts rule of 2026-12-06 — make it `review` if he wants to ack each). The catalogue
+moved to `lib/sqtools-alert-catalogue.js`. Guard: `tests/sqtools-alert-ids.test.js`. **Not seen
+on the box yet:** the exact subject text was taken from this item, not from a real email; an
+alert still shown as Unrecognised after deploy means the wording differs. What remains here is 3
+(a SqTools change) and 4 (a design).
+
+**Priority:** P2 | **Effort:** 3 is SqTools; 4 waits on a design | **Status:** parts 1-2 built 2026-12-08; 3 and 4 open
 
 ---
 
