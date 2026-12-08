@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-08** building and closing **#16** (one thread per task in `#sqtools-ops`) those print **18** open items — **4** P1, **11** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-08** building and closing **#29** (the one-click unsubscribe the owner approves per sender) those print **19** open items — **4** P1, **11** P2, **4** P3 — and no duplicate ID.
 
 On **2026-12-07** closing **#86** on the owner's paste of the first weekly run-cost line from the box (posted Monday 2026-12-07, 33 runs over 2026-12-01..07), and recording that line on **#59**, those print **20** open items — **4** P1, **11** P2, **5** P3 — and no duplicate ID.
@@ -533,7 +535,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #13 | P3 | **KEPT, not now** (owner 2026-10-10) | SEED | L | Wanted eventually so agents can interact with the server; not needed today. Build it after #27 |
 | #14 | P3 | idea, bigger than written | SEED | M | Retro content is not persisted anywhere to draft from. Side finding: story-bot and social-media both declare `channel_name: social-media` |
 | #15 | P3 | **CLOSED 2026-10-10** (folded into #59, purged) | SEED | — | Owner: turns should go away, replaced by an auto-scaling limiter. That is #59 |
-| #16 | P3 | Feature, awaiting threads-or-channels | SEED | M/L | Owner asked for details 2026-10-10. Options put: one thread per task in the agent channel (recommended), or a channel per task (needs a narrow exception to never creating channels) |
+| #16 | P3 | **CLOSED 2026-12-08** (purged) | — | — | Built as the owner decided 2026-12-06: one thread per task in `#sqtools-ops`, the parent edited to the outcome (lib/task-thread.js); the fewer-alerts rule moved to CLAUDE.md → Error Handling |
 
 ### Stale claims found — corrected in B4 (2026-10-04)
 
@@ -681,7 +683,6 @@ work behind an owner's name, which is the opposite of the point.
 
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
-- **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
 - **#95** — [Bot memory every agent can read: phase 2 (suggested saves, email capture, attachments)](#95-bot-memory-every-agent-can-read-phase-2-suggested-saves-email-capture-attachments)
 
 ## P1 — Protects or unblocks the live deployment
@@ -2330,24 +2331,6 @@ item closes on the first Friday draft after #92 lands. **#92 built and closed 20
 deploys is the observation.
 
 **Priority:** P3 | **Effort:** Low-Medium | **Status:** aggregation built 2026-11-07; close on the first Friday draft that uses it
-
----
-
-### 16. Channel-per-task archive mode
-**Filed 2026-09-13** (derived: `20dc049`). **Substance is older:** ancestor heading in the
-2026-04-05 seed `4b6ee4a`.
-**Idea:** for long-running/high-value tasks, auto-create a dedicated channel, post all
-I/O there, archive on completion.
-**Effort:** High. **ROI:** probably only audit/compliance.
-
-**Owner 2026-12-06:** "minimal noise, perhaps 1 thread in the channel it owns, or in ops - but
-i want less alerts to me honestly - my slack notifications are noise i ignore". Decided: ONE
-THREAD PER TASK, no channel per task (so no exception to never creating channels). The
-task's first post is the parent and everything about it after (deadline warning, run-watch
-alerts, max-turns retry, the result card) is a reply in that thread. **Standing rule for every
-alerting path, from the same answer:** fewer messages that reach the owner; a new path says
-which of his notifications it adds, and prefers a thread reply or a digest line to a new post.
-**Priority:** P3 | **Effort:** Medium | **Status:** decided 2026-12-06 (one thread per task); being built
 
 ---
 
