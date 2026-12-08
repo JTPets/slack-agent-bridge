@@ -51,6 +51,7 @@ describe('scheduled from the declaration', () => {
         expect(scheduleEntries(bridge)).toEqual([
             { cron: '30 8 * * 1', task: 'watercooler-kickoff' },
             { cron: '0 17 * * 5', task: 'watercooler-retro' },
+            { cron: '0 9 1 * *', task: 'memory-review' }, // 2026-12-08, #95 phase 2
         ]);
     });
 
