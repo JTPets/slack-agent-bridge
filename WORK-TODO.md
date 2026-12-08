@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-08** building and closing **#5** (a running task asks the owner in its thread) those print **17** open items — **4** P1, **10** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-08** building and closing **#16** (one thread per task in `#sqtools-ops`) those print **18** open items — **4** P1, **11** P2, **3** P3 — and no duplicate ID.
 
 On **2026-12-08** building and closing **#29** (the one-click unsubscribe the owner approves per sender) those print **19** open items — **4** P1, **11** P2, **4** P3 — and no duplicate ID.
@@ -511,7 +513,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #63 | P2 | **CLOSED 2026-10-04** (B4, purged) | B4 | S | Banner on `docs/AGENTS.md` → Memory Tiers, including the one-time legacy import; the writer question is `docs/STATE-AND-MEMORY-DESIGN.md` §4.2 |
 | #10 | P2 | OPEN, B10-B15 splitting; wave plan in the item | — | L | 55 over (41 suites / 14 modules) after B15, all declared; the record is regenerated from the measurement and `lib/task-queue.js`'s false justification corrected in the table and in `lib/validate-exceptions.json` |
 | #44 | P2 | **CLOSED 2026-10-10** (owner decided, purged) | OD | — | The rule is one function per file, not a raw line count. A suite for one subject stays one file at any length; a suite spanning several modules splits so each set runs on its own. Applied in #10 Wave T and `lib/validate-exceptions.json` |
-| #5 | P2 | OPEN, speculative | SEED | L | Nothing built. Changes the execution model — park |
+| #5 | P2 | **CLOSED 2026-12-08** (purged) | — | — | Built as the owner approved 2026-12-06, after #16: a code agent's task asks in its thread (scripts/ask-owner.js, lib/task-question.js) |
 | #6 | P2 | **CLOSED 2026-11-25** (B32, purged) | SEED | — | Result cards (block fields `*Task*` / `*Engine*` / `*Elapsed*`) post in `#sqtools-ops` from 2026-11-13 |
 | #7 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | S | `onDeadlineWarning` at 80% posts `lib/deadline-warning.js` to ops; `tests/llm-runner-deadline.test.js`, `tests/deadline-warning.test.js` |
 | #8 | P2 | **CLOSED 2026-10-10** (purged) | SEED | — | Re-checked for duplicate runs: two dedup layers (done/failed reaction, `processed-tasks.json` by `ts`), a `TASK:` marked processed before it runs (`tests/task-rerun-guard.test.js`), one poll sweep at a time (`tests/poll-reentrancy.test.js`), and every re-read skip logged (`describeSkipReason`). A resubmission is a new message and runs, as intended |
@@ -665,13 +667,12 @@ work behind an owner's name, which is the opposite of the point.
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 - **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (11)
+**P2 — real gaps, no risk to the running process** (10)
 
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
 - **#27** — [A task has write access to the entire live deployment, including every credential — recorded, undecided](#27-a-task-has-write-access-to-the-entire-live-deployment-including-every-credential--recorded-undecided)
 - **#10** — [Split the god-files that break the repo's own 300-line rule](#10-split-the-god-files-that-break-the-repos-own-300-line-rule)
-- **#5** — [Mid-task `ask_on_slack` capability](#5-mid-task-ask_on_slack-capability)
 - **#37** — [`notifyOwner(msg, PRIORITY.HIGH)` goes nowhere and returns success](#37-notifyownermsg-priorityhigh-goes-nowhere-and-returns-success)
 - **#57** — [Before the bridge is given a private-repo credential — the constraints, not the plan](#57-before-the-bridge-is-given-a-private-repo-credential--the-constraints-not-the-plan)
 - **#59** — [The turn cap does two unrelated jobs — replace the cost half with stall detection and a wall-clock bound](#59-the-turn-cap-does-two-unrelated-jobs--replace-the-cost-half-with-stall-detection-and-a-wall-clock-bound)
@@ -679,7 +680,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 
-**P3 — nice to have / uncertain ROI** (4)
+**P3 — nice to have / uncertain ROI** (3)
 
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
@@ -1929,27 +1930,6 @@ its scope changes what every future change is measured against. It is the owner'
 Whichever way it goes, the change is small — `lib/file-size-gate.js` owns the enumeration and
 the rule in one place, and `tests/file-size-gate.test.js` has the negative controls.
 **Priority:** P2 | **Effort:** Low (the decision is the work) | **Status:** open
-
----
-
-### 5. Mid-task `ask_on_slack` capability
-**Filed 2026-09-13** (derived: `20dc049`). **Substance is older:** ancestor heading in the
-2026-04-05 seed `4b6ee4a`.
-**Source:** tomeraitz/claude-slack-bridge
-**Problem:** Tasks run fully autonomously. If the model needs a decision mid-run it
-guesses or aborts.
-**Fix:** inject a tool into the task prompt that posts a question to the originating
-thread and blocks on the reply; the bridge listens for the thread reply and resumes.
-**Dependency (now explicit):** this assumes Claude Code is the executor — true again as
-of 2026-09-13, since `processTask` runs through `runWithFallback` with `claude` as the
-default provider for the bridge/code agents (`bridge-agent.js:741`, `agents.json`
-`llm_provider: "claude"`). If those agents move to Gemini/Ollama (single-shot adapters,
-no tool loop) this capability does not apply to them.
-**Effort:** High — thread-reply listener, tool injection, per-task session state.
-**Risk:** Medium — changes the execution model; must not break fire-and-forget.
-**Owner 2026-12-06: "yes".** Approved; built after #16, because the question and its
-answer belong in the task's own thread (#16), which is where the reply listener waits.
-**Priority:** P2 | **Effort:** High | **Status:** approved 2026-12-06; after #16
 
 ---
 
