@@ -478,7 +478,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #30 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | M | Every client is built by `lib/slack-web.js` `createWebClient()`, which redacts every `chat.*` post; the six helper copies delegate to `postText`/`sendDM`. Guard `tests/slack-redaction.test.js` |
 | #31 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | S | `lib/digest-failures.js` uses llm-runner `isRateLimitError`; no line promises a retry or re-queue. Guard `tests/digest-failures.test.js` |
 | #26 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Production booted on `546c3d6` (boot post 2026-10-05 16:17 EDT), whose `.gitignore:108` ignores `docker-compose.yml`, so `git check-ignore` matches in the deploy tree |
-| #27 | P2 | in flight (records), then decision | OD | — | Shapes recorded in `docs/CONFIG-SURFACE-AND-REBUILD.md` §7.7 |
+| #27 | P2 | decided 2026-12-08; box check | OD | — | Cheap hardening in the example compose; rest accepted, the uid/child-container fix rides with #57 |
 | #75 | P2 | **CLOSED 2026-10-10** (purged) | OD | — | The live compose (owner-supplied 2026-10-10) has no `/repo` mount, so the exposure does not exist on the box; `docker-compose.example.yml` now matches |
 | #81 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | Every scheduled bot-posted `TASK:` ran after the ledger deployed (`7419c29`, 2026-11-25 07:34): the 07:00 morning briefing every day 2026-11-26 to 12-06, story-bot's draft 2026-12-04 18:00 |
 | #82 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | The 2026-11-26 01:00 audit and every one after it reports on `jtpets/slack-agent-bridge` commits, not on the `update-gate` checkout |
@@ -1433,7 +1433,19 @@ take the ledger out of their reach too (or sign entries with a key they cannot r
 **Risk:** Changing it is Medium — every narrowing shape can break task execution or the
 push path; none of it should be attempted without a way to verify the bridge still runs.
 
-**Status:** open (re-verified 2026-09-14; narrowing shapes written out 2026-09-15)
+**2026-12-08 — decided.** Owner, asked what the risk is: "add the hardening, before we
+proceed". `no-new-privileges`, `cap_drop: ALL`, `mem_limit: 4g` and `pids_limit: 1024` are now
+live keys in `docker-compose.example.yml` (no capability is added back: the container runs as
+`1000:100`, which holds none), with the box steps in `docs/CONFIG-SURFACE-AND-REBUILD.md` →
+Step 7.7 and `tests/compose-hardening.test.js` pinning them. **The remaining exposure is
+accepted for now:** a task can still read and write `/bridge`, its `.env`, the deploy key and
+the bot-task ledger. **The real fix, tasks as a second uid or in a child container, rides with
+#57**, because both come down to which keys a task can reach.
+**Closes when** the four keys are seen on the box: `docker inspect -f '{{.HostConfig.SecurityOpt}}
+{{.HostConfig.CapDrop}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' jt-agent` prints
+`[no-new-privileges:true] [ALL] 4294967296 1024` and a real `TASK:` has run after it.
+
+**Status:** decided 2026-12-08 (cheap hardening, rest accepted); closes on the box check above
 
 ---
 
@@ -2108,6 +2120,11 @@ the ceiling should *be*. Both touch `lib/task-parser.js`; neither subsumes the o
 
 **Observed 2026-11-08 (owner paste from the NAS, point-in-time; regenerate with `docker logs --since 168h jt-agent 2>&1 | grep "\[run-stats\]" | tail -40`):** 8 runs since the 2026-11-07 recreate (secretary 3, security 2, story-bot 2, bridge 1). Seven finished in 6-25 s with a longest quiet gap of 9.1 s or less. One secretary run was quiet for 810,827 ms (about 13.5 min) with 0 tool calls and 2 turns, raised the stall alert, and still exited 0 after 834.9 s: a 10-minute stall cut-off in enforce mode would have killed a run that succeeded. No loop: the longest repeat of one tool call was 1. Total cost about $0.49. No long code task is in the sample, so `TASK_LIMITER_MODE` stays `report` and no threshold is set from this; re-sample after a week that includes one.
 
+
+**2026-12-08, from #27.** The owner accepted #27's remaining exposure for now and put its real
+fix here: when the per-repo key design is built, a task runs as a second uid or in a child
+container that can read only the key for its assigned repo, never `/bridge/.env`, the bridge's
+own deploy key or `$WORK_DIR/bot-task-posts.json`.
 ---
 
 ### 80. Activating an agent ignores its checklist, and a checklist tick proves nothing
