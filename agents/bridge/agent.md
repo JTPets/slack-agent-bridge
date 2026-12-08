@@ -22,6 +22,7 @@ watches: null
 schedules:
   watercooler-kickoff: "30 8 * * 1"
   watercooler-retro: "0 17 * * 5"
+  memory-review: "0 9 1 * *"
 ---
 
 # Bridge Agent

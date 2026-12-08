@@ -161,7 +161,7 @@ const processTask = createProcessTask({
 const processConversation = createProcessConversation({
   slack, slackClient, bridgeAgent: agentConfig, bridgeChannel: BRIDGE_CHANNEL, opsChannel: OPS_CHANNEL,
   storeTasksChannel: config.STORE_TASKS_CHANNEL, taskTimeout: TASK_TIMEOUT, claudeBin: CLAUDE_BIN,
-  postToOps, knownAgentIds, onActivationChanged,
+  postToOps, knownAgentIds, onActivationChanged, botUserId: BOT_USER_ID,
   resolveMergeStates: () => resolveMergeStates(taskQueue.getQueue().getRecentCompleted(5), { workDir: WORK_DIR }),
   formatStatusResponse: statusResponse,
 });

@@ -498,7 +498,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #92 | P2 | **CLOSED 2026-12-06** | — | S | deterministic tasks `watercooler-kickoff`/`watercooler-retro` scheduled from the bridge agent's `schedules:` map; `ASK: kickoff standup` now runs a kickoff; `tests/standup-schedule.test.js` |
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
-| #95 | P3 | Phase 1 built 2026-12-06 | — | M | Bot memory vault built (remember/forget/memory, lookup into prompts); phase 2: suggested saves, email capture, attachments |
+| #95 | P3 | Phases 1-2 built (2026-12-06, 2026-12-08); attachments open | — | S | Bot memory vault, suggested saves (Save/Skip), bare `remember:`, Remember emails and the monthly still-true post built; attachments wait on the `files:read` scope |
 | #93 | P2 | OPEN, filed 2026-12-06; parts 1-2 built 2026-12-08 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
@@ -2393,6 +2393,20 @@ db". **Proposal, nothing built:**
   every write, so a bad edit is one revert and the history is the audit log; no remote is needed.
   Agents read it through the bridge, not through an MCP server, so no agent holds a write path.
 - `#bot-memory` (unowned, #52): the mirror above, or the bot leaves it.
+- **Phase 2 BUILT 2026-12-08, except attachments.** An agent answering a PERSON's `ASK:` may end
+  with up to 3 `REMEMBER? <topic>: <fact>` lines; they are taken out of the reply and offered in
+  its thread with **Save** / **Skip** (`lib/memory-capture.js`, `lib/memory-buttons.js`); Save writes
+  through `remember()` (a duplicate or refused fact is reported on the post), Skip writes nothing,
+  a second press does nothing. Suggestions are stored in the vault's `inbox/suggestions.json`
+  (`lib/memory-suggestions.js`). A bot's post never gets the prompt. Task results do not suggest
+  saves (ASK answers only). Bare `remember: <fact>` from a person works in any bot channel. An
+  email from `MEMORY_EMAIL_SENDERS` (default the owner) with "Remember" in the subject is offered
+  with Save / Skip in the secretary's channel by the inbox check. The monthly still-true post is the
+  bridge's deterministic task `memory-review` (1st of the month 09:00, `ASK: memory-review`): one
+  post listing facts not written or confirmed in 180 days, each with **Still true** / **Forget**;
+  quiet when nothing is stale (`lib/memory-review.js`). Guard: `tests/memory-phase2.test.js`.
+  **Open:** attachments (Slack `files:read` scope, an owner step), and Save/Skip needs Socket
+  Mode and Interactivity on (already on for #78).
 - **Phase 1 BUILT 2026-12-06** (owner chose the Markdown vault): `lib/memory-vault.js` (vault at
   `BOT_MEMORY_DIR`, default `$WORK_DIR/bot-memory`: `topics/<topic>.md` with `## Current` and
   `## Past`, `inbox/`, generated `index.md`, `words.json`, `RULES.md`, a local git commit per
