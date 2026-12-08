@@ -92,7 +92,7 @@ describe('ASK: unsubscribe', () => {
         expect(text).toContain('<https://shop.example/u|unsubscribe> (shop.example) · published in the header');
         expect(text).toContain('Shop &lt;b&gt;*News*&lt;/b&gt;');
         expect(text).not.toMatch(/<b>/);
-        expect(text).toMatch(/I never open these links/);
+        expect(text).toMatch(/I open none of these links on my own/);
     });
     test('a footer link says to check it; a sender with no link is counted, not listed', async () => {
         senders.recordBulkMail([

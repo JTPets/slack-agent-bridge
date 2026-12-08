@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-08** building and closing **#29** (the one-click unsubscribe the owner approves per sender) those print **19** open items — **4** P1, **11** P2, **4** P3 — and no duplicate ID.
+
 On **2026-12-07** closing **#86** on the owner's paste of the first weekly run-cost line from the box (posted Monday 2026-12-07, 33 runs over 2026-12-01..07), and recording that line on **#59**, those print **20** open items — **4** P1, **11** P2, **5** P3 — and no duplicate ID.
 
 On **2026-12-06** building and closing **#94** (a complex TASK: split into approved subtasks) those print **21** open items — **4** P1, **11** P2, **6** P3 — and no duplicate ID.
@@ -527,7 +529,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #60 | P3 | **CLOSED 2026-10-10** (moved, purged) | OD | — | Text moved to `docs/CAPABILITY-AND-ISOLATION-DESIGN.md` §9, so the shape survives the purge |
 | #48 | P3 | **CLOSED 2026-10-04** (B4, purged) | B4 | S | Rule moved to `CLAUDE.md` → Local LLM (Ollama) provider |
 | #21 | P3 | **CLOSED 2026-10-04** (B3, purged) | B3 | S | A logger that drops only `already_in_channel`, in `createWebClient()` |
-| #29 | P3 | Feature, shape proposed 2026-10-10 | — | M | Owner wants it. Read-only scope already sees `List-Unsubscribe`; proposed: header-declared one-click links on rule-marked newsletters only, listed in `#email-monitor-agent`, sent only after the owner approves |
+| #29 | P3 | **CLOSED 2026-12-08** (purged) | — | — | Built as the owner decided 2026-12-06: `ASK: sender <id> unsubscribe` sends the RFC 8058 one-click POST to the List-Unsubscribe header URL, once, only for a sender offering One-Click (lib/one-click-unsubscribe.js) |
 | #13 | P3 | **KEPT, not now** (owner 2026-10-10) | SEED | L | Wanted eventually so agents can interact with the server; not needed today. Build it after #27 |
 | #14 | P3 | idea, bigger than written | SEED | M | Retro content is not persisted anywhere to draft from. Side finding: story-bot and social-media both declare `channel_name: social-media` |
 | #15 | P3 | **CLOSED 2026-10-10** (folded into #59, purged) | SEED | — | Owner: turns should go away, replaced by an auto-scaling limiter. That is #59 |
@@ -675,9 +677,8 @@ work behind an owner's name, which is the opposite of the point.
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 
-**P3 — nice to have / uncertain ROI** (6)
+**P3 — nice to have / uncertain ROI** (4)
 
-- **#29** — [`gmail-unsubscribe` is a declared agent permission that no code implements](#29-gmail-unsubscribe-is-a-declared-agent-permission-that-no-code-implements)
 - **#13** — [MCP server wrapper](#13-mcp-server-wrapper)
 - **#14** — [Watercooler retro → LinkedIn draft](#14-watercooler-retro--linkedin-draft)
 - **#16** — [Channel-per-task archive mode](#16-channel-per-task-archive-mode)
@@ -2260,57 +2261,6 @@ today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`).
 ---
 
 ## P3 — Nice to have / uncertain ROI
-
-### 29. `gmail-unsubscribe` is a declared agent permission that no code implements
-**BLOCKED — OWNER DECISION.** Drop the permission and the three rules-file keys as
-aspirational, or implement it — which means a write scope, a consent flow and an
-irreversible outbound action on a keyword match. The item says so itself: *decision, not
-work*. Until it is made there is nothing for a branch to build.
-**Filed 2026-09-14,** from the same trace as #28.
-
-The email-monitor agent declares `permissions: ["gmail-read", "gmail-unsubscribe"]` and a
-note reading "Can click unsubscribe links in emails marked as ignore/newsletter"
-(`agents/agents.json`). Its retired prose task template told the model to "Process any
-safe unsubscribe requests" (`lib/agent-scheduler.js`, `check-inbox`, removed 2026-09-14).
-`agents/email-monitor/memory/rules.json` carries `auto_unsubscribe`,
-`auto_unsubscribe_list` and `unsubscribe_log` keys.
-
-**Nothing implements any of it.** Regenerate:
-```bash
-grep -rn "unsubscribe" --include='*.js' . | grep -v node_modules | grep -v '/tests/'
-# -> only the rules-file keys, keyword lists, and one task-decomposer regex. No action.
-grep -rn "gmail\..*\(send\|modify\|trash\|delete\)\|messages\.\(send\|modify\|trash\|delete\)" \
-  --include='*.js' lib/ *.js | grep -v node_modules   # -> nothing
-```
-The only OAuth scope requested anywhere is `gmail.readonly`
-(`lib/integrations/gmail.js:83`), so even if a caller existed the token could not do it.
-
-This is a **capability claimed in the registry that the system does not have** — the same
-class as CLAUDE.md overselling task decomposition (`docs/WIRING-AND-SEAMS.md` §3). It is
-filed rather than fixed because the resolution is a choice: drop the permission and the
-three rules-file keys as aspirational, or implement it — which means a write scope, a
-consent flow, and an irreversible outbound action taken on the strength of a keyword
-match. The second is a much larger decision than it looks.
-
-**Related, and deliberately not merged into this item:** the `denied` list on the same
-agent (`gmail-send`, `gmail-delete`, `gmail-archive`) is likewise enforced by nothing —
-no code reads `permissions` or `denied` at all
-(`grep -rn "\.permissions\|\.denied" --include='*.js' . | grep -v node_modules | grep -v '/tests/'`
--> nothing). That is a broader finding about the
-registry's permission model and belongs in its own item if it is ever acted on.
-**Owner 2026-12-06:** "most are links to click not needing write?" Right for the common case:
-an RFC 8058 one-click unsubscribe is an HTTPS POST of `List-Unsubscribe=One-Click` to the URL
-in the sender's `List-Unsubscribe` header, announced by `List-Unsubscribe-Post`. It needs no
-Gmail scope at all (`gmail.readonly` stays the only one). A `mailto:` unsubscribe needs send
-scope and stays listed for the owner; a link only in the body is a GET to an arbitrary page
-and stays listed too. **The exception to "the bridge never opens a link" (#88), narrow:**
-POST only, only to the header URL of a sender whose `List-Unsubscribe-Post` says One-Click,
-only https, only after the owner records the verdict for that sender (`ASK: sender <id>
-unsubscribe`), once per sender, with no cookies, no redirect followed, and the outcome
-written to the ledger and replied in the thread.
-**Priority:** P3 | **Effort:** Low to remove; High to implement | **Status:** decided 2026-12-06 (one-click POST, approved senders only); being built
-
----
 
 ### 13. MCP server wrapper
 **Filed 2026-09-13** (derived: `20dc049`). **Substance is older:** ancestor heading in the
