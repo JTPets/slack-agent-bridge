@@ -12,7 +12,9 @@
 # WHAT IS AND IS NOT VERIFIED. The uncommented block below reproduces the live compose
 # file as the owner rewrote it on 2026-10-10 (work mount, exec + init, no SqTools mount;
 # validated with `docker compose config` and recreated the same day). The 2026-09-14
-# capture recorded in docs/CONFIG-SURFACE-AND-REBUILD.md -> Appendix is the older shape. That capture is OWNER-SUPPLIED: it is
+# capture recorded in docs/CONFIG-SURFACE-AND-REBUILD.md -> Appendix is the older shape.
+# EXCEPT the #27 hardening (security_opt, cap_drop, mem_limit, pids_limit), added here
+# 2026-12-08 for the owner to apply on the box; until he has, the live file lacks it. That capture is OWNER-SUPPLIED: it is
 # not regenerable from a checkout. Re-read the live file before trusting this one:
 #
 #   cat /share/CACHEDEV1_DATA/jt-agent/docker-compose.yml
@@ -92,43 +94,49 @@ services:
     stop_grace_period: 90s
     restart: unless-stopped
 
-    # ---------------------------------------------------------------------------
-    # PROPOSED HARDENING — commented out deliberately. NONE OF IT HAS BEEN TESTED
-    # AGAINST THE LIVE BRIDGE. Each block is explained, with its verification and its
-    # failure mode, in docs/CONFIG-SURFACE-AND-REBUILD.md -> Step 7.7. Apply one at a
-    # time, with `docker compose logs -f bridge` open, and confirm a real TASK: runs
-    # end to end before applying the next. Revert = re-comment the block and
-    # `docker compose up -d --force-recreate bridge`.
-    # ---------------------------------------------------------------------------
+    # LOGIC CHANGE 2026-12-08 (WORK-TODO #27, owner: "add the hardening, before we
+    # proceed"): the cheap hardening is LIVE in this block, no longer a commented proposal.
+    # It bounds the damage a task can do; it does NOT stop a task reading or writing
+    # /bridge/.env or /bridge/.deploy_key. The owner accepted that remaining risk on
+    # 2026-12-08; the fix (tasks as another uid, or in a child container) rides with #57.
+    # Apply on the box with the steps in docs/CONFIG-SURFACE-AND-REBUILD.md -> Step 7.7.
 
-    # Bound the container's log growth. The NAS also hosts the SqTools postgres volume;
-    # an unbounded json-file log on a shared disk is a production outage with a boring
-    # cause. Verify: docker inspect -f '{{.HostConfig.LogConfig}}' jt-agent
+    # No setuid/setgid escalation, and no Linux capabilities. The container runs as
+    # 1000:100 (above), and a non-root process holds no effective capabilities anyway, so
+    # dropping ALL removes nothing node, npm, git or the Claude CLI use; nothing is added
+    # back. What it closes: a task shell gaining root through a setuid binary in the image.
+    # Verify: docker inspect -f '{{.HostConfig.SecurityOpt}} {{.HostConfig.CapDrop}}' jt-agent
+    #   -> [no-new-privileges:true] [ALL]
+    #   and: docker exec jt-agent grep -E 'NoNewPrivs|CapEff' /proc/1/status
+    #   -> NoNewPrivs: 1, CapEff: 0000000000000000
+    # Failure mode: an npm postinstall that needs a setuid helper would fail. Installs run
+    # with --ignore-scripts for scratch clones; the bridge's own `npm ci` runs none needing it.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+    # Fence the bridge away from the production database's working set: a task runs
+    # `npm ci` and a jest suite in a scratch clone while the self-deploy gate may run the
+    # bridge's whole suite, and a runaway task (a fork loop, a leak) must hit this ceiling,
+    # not the NAS. pids_limit counts THREADS (each node process is about a dozen), so it is
+    # set well above a task plus the gate. Measure before applying (Step 7.7).
+    # Verify: docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' jt-agent
+    #   -> 4294967296 1024
+    # Failure mode if too low: the container is OOM-killed mid-task and restarts, which
+    # looks exactly like a crash (`docker inspect -f '{{.State.OOMKilled}}' jt-agent`).
+    mem_limit: 4g
+    pids_limit: 1024
+
+    # Still a proposal, not applied: bound the container's json-file log, and a CPU cap.
+    # cpus is left off deliberately: on the 4-core NAS a cap of 2 would roughly double the
+    # self-deploy gate's run time. Verify: docker inspect -f '{{.HostConfig.LogConfig}}' jt-agent
     # logging:
     #   driver: json-file
     #   options:
     #     max-size: "20m"
     #     max-file: "5"
-
-    # Fence the bridge away from the production database's working set — the same
-    # reasoning as the ollama systemd fence in CLAUDE.md. A task runs `npm ci` and a
-    # jest suite inside a scratch clone; that is the burst this bounds.
-    # Tune to the box: these must leave postgres + the SqTools app their working set.
-    # Verify: docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' jt-agent
-    # Failure mode if set too low: the container is OOM-killed mid-task and restarts,
-    # which looks exactly like a crash. Watch `docker events` after applying.
-    # mem_limit: 3g
     # cpus: 2.0
-    # pids_limit: 512
-
-    # A task executes through a shell with --dangerously-skip-permissions. Neither node,
-    # git, nor the Claude CLI needs a capability or a setuid escalation.
-    # Verify: docker inspect -f '{{.HostConfig.SecurityOpt}} {{.HostConfig.CapDrop}}' jt-agent
-    # Failure mode: an npm postinstall that shells out to something setuid would break.
-    # security_opt:
-    #   - no-new-privileges:true
-    # cap_drop:
-    #   - ALL
 
     # ---------------------------------------------------------------------------
     # B6 (2026-10-04) — every item of this section is now applied on the box.

@@ -754,11 +754,26 @@ holds that open as the owner's decision. This section adds only what was missing
 changes written out against the captured compose, with their verification and their
 failure mode, so the decision is a review rather than a design exercise.
 
-**They are in `docker-compose.example.yml` in this repository, commented out**, each with
-a one-line reason and a `docker inspect` verification. **None has been tested against the
-live bridge.** Apply one at a time, with `docker compose logs -f bridge` open, and
-confirm a real `TASK:` runs end to end before the next. Revert = re-comment and
-`docker compose up -d --force-recreate bridge`.
+**2026-12-08 (owner: "add the hardening, before we proceed"): `no-new-privileges`,
+`cap_drop: ALL`, `mem_limit: 4g` and `pids_limit: 1024` are uncommented in
+`docker-compose.example.yml`.** Log limits and `cpus` stay commented. The owner accepted the
+remaining exposure (a task can still read and write `/bridge`) on the same day; the
+separate-uid or child-container shape rides with #57. `tests/compose-hardening.test.js`
+fails if the example loses any of the four.
+
+**Applying it on the box** (the owner edits the live file; nothing here reaches it):
+
+1. Measure first. `free -m` (total RAM) and `docker stats --no-stream jt-agent` (what the
+   bridge uses now). 4g must leave postgres and the SqTools app their working set.
+2. `cp /share/CACHEDEV1_DATA/jt-agent/docker-compose.yml /share/CACHEDEV1_DATA/jt-agent/docker-compose.yml.bak-20261208`
+3. Add the four keys to the `bridge` service, at the same indent as `restart:`, then
+   `docker compose config` from `/share/CACHEDEV1_DATA/jt-agent` must print them without error.
+4. `docker compose up -d --force-recreate bridge`, and do not type in that shell while it runs.
+5. After 60 s: the healthy boot lines (banner commit, `Joined 7/7`, Socket Mode started,
+   `[claude-auth] Claude CLI check PASSED`), then the `docker inspect` checks beside each
+   block in the example file, then one real `TASK:` end to end.
+
+Revert = restore the `.bak` and recreate.
 
 | Shape | Closes | Honest cost |
 |---|---|---|
