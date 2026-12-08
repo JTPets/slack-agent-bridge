@@ -150,8 +150,8 @@ const statusResponse = (mergeStates) => formatStatusResponse({
 /** What the task spokes need from this process, built per task. */
 function taskDeps() {
   return {
-    slack, postToOps, react, truncate, clearRateLimitState: pause.clear, onRateLimit: pause.handle,
-    workDir: WORK_DIR, taskTimeout: TASK_TIMEOUT, botUserId: BOT_USER_ID, claudeBin: CLAUDE_BIN, emojiDone: EMOJI_DONE,
+    slack, postToOps, opsChannel: OPS_CHANNEL, react, truncate, clearRateLimitState: pause.clear, onRateLimit: pause.handle,
+    workDir: WORK_DIR, ownerId: ALLOWED_USER_IDS[0], taskTimeout: TASK_TIMEOUT, botUserId: BOT_USER_ID, claudeBin: CLAUDE_BIN, emojiDone: EMOJI_DONE,
   };
 }
 const processTask = createProcessTask({

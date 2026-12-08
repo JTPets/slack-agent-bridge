@@ -54,7 +54,9 @@ describe('processTask passes the warning to the LLM call', () => {
     test('the task path calls runWithFallback with onDeadlineWarning posting formatDeadlineWarning to ops', () => {
         expect(start).toBeGreaterThan(-1);
         expect(options).toMatch(/timeout:\s*deps\.taskTimeout/);
-        expect(hubBody()).toContain('const deps = taskDeps();');
+        // Since 2026-12-08 (WORK-TODO #16) the spokes' postToOps is the task thread's reply.
+        expect(hubBody()).toContain('const base = taskDeps();');
+        expect(hubBody()).toContain('const deps = { ...base, postToOps: run.thread.reply };');
         const src = fs.readFileSync(path.join(__dirname, '..', 'bridge-agent.js'), 'utf8');
         expect(functionBody(src, 'taskDeps')).toMatch(/taskTimeout: TASK_TIMEOUT/);
         expect(options).toMatch(/onDeadlineWarning:\s*\(info\)\s*=>\s*postToOps\(formatDeadlineWarning\(/);
