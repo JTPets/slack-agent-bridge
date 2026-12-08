@@ -478,13 +478,13 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #25 | P1 | **CLOSED 2026-10-10** (purged) | OA | — | The live compose (owner-supplied 2026-10-10) mounts `/share/CACHEDEV1_DATA/jt-agent/work:/tmp/bridge-agent`, so a recreate keeps preserved clones; `docker-compose.example.yml` now matches |
 | #3 | P1 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Observed live in `#sqtools-ops`: every boot since 2026-10-01 posts "Scheduler refused 2 job(s)" for the planned `social-media` and `marketing`, and story-bot's scheduled job runs in its joined channel (Friday 18:00 posts) |
 | #4 | P1 | Cheap half DONE in B5 (immediate poll after `/dispatch`, one sweep at a time); socket intake parked | B5 | S/M | Namesake (message intake on the socket) is parked by its own text. Suggest P3: latency, not a defect |
-| #43 | P1 | REPO DONE | OA | — | `/dispatch` built and wired (`bridge-agent.js:2588`); Slack app steps remain. Suggest P2 |
+| #43 | P1 | REPO DONE; Socket Mode and Interactivity observed on (2026-12-08 sweep) | OA | — | `/dispatch` built and wired (`lib/dispatch-command.js`); left: register the command, reinstall, one real submission. Suggest P2 |
 | #68 | P2 | Venv half DONE in B6; image adopted 2026-11-09; Phase-3 pytest DONE in B29 (2026-11-12) | OA | M | `lib/python-venv.js`, `lib/python-test-command.js`; `python3 -m venv` works in the live image. Left: name the pins, a real python dispatch (needs #57) |
 | #4b | P2 | OWNER DECISIONS ONLY (B4) | OD | — | Repo halves done in B4: all 59 `process.env` reads are in `.env.example` and `CLAUDE.md`, guarded. Left: the infra-repo/secrets-store decision and cleaning unread keys out of the live `.env` |
 | #30 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | M | Every client is built by `lib/slack-web.js` `createWebClient()`, which redacts every `chat.*` post; the six helper copies delegate to `postText`/`sendDM`. Guard `tests/slack-redaction.test.js` |
 | #31 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | S | `lib/digest-failures.js` uses llm-runner `isRateLimitError`; no line promises a retry or re-queue. Guard `tests/digest-failures.test.js` |
 | #26 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Production booted on `546c3d6` (boot post 2026-10-05 16:17 EDT), whose `.gitignore:108` ignores `docker-compose.yml`, so `git check-ignore` matches in the deploy tree |
-| #27 | P2 | decided 2026-12-08; box check | OD | — | Cheap hardening in the example compose; rest accepted, the uid/child-container fix rides with #57 |
+| #27 | P2 | decided 2026-12-08; keys seen on the box 2026-12-08, waits for one real task | OD | — | Cheap hardening in the example compose; rest accepted, the uid/child-container fix rides with #57 |
 | #75 | P2 | **CLOSED 2026-10-10** (purged) | OD | — | The live compose (owner-supplied 2026-10-10) has no `/repo` mount, so the exposure does not exist on the box; `docker-compose.example.yml` now matches |
 | #81 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | Every scheduled bot-posted `TASK:` ran after the ledger deployed (`7419c29`, 2026-11-25 07:34): the 07:00 morning briefing every day 2026-11-26 to 12-06, story-bot's draft 2026-12-04 18:00 |
 | #82 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | The 2026-11-26 01:00 audit and every one after it reports on `jtpets/slack-agent-bridge` commits, not on the `update-gate` checkout |
@@ -1072,7 +1072,13 @@ the `/dispatch` registration, Interactivity, and the reinstall. A Slack search o
 found no message posted by the form, so there is no evidence the command has ever been used. Close on one
 `/dispatch` submission that lands in `#claude-bridge` and runs.
 
-**Priority:** P1 | **Effort:** Medium | **Status:** open ONLY on the owner action — connection landed 2026-09-14, command built 2026-09-15; Socket Mode, the app-level token, the `/dispatch` registration and Interactivity are still owner-side (CLAUDE.md, "ACTION REQUIRED on the Slack app")
+**Close sweep 2026-12-08: Interactivity is now observed on.** The owner's first SqTools alert
+button press (#78, closed 2026-12-06) is a `block_actions` envelope, which Slack delivers only
+with Interactivity enabled. A Slack search on 2026-12-08 again found no message posted by the
+`/dispatch` form. Left: the `/dispatch` registration (Features -> Slash Commands) and the
+reinstall, then one submission. Not closed.
+
+**Priority:** P1 | **Effort:** Medium | **Status:** open ONLY on the owner action — connection landed 2026-09-14, command built 2026-09-15; Socket Mode, the app-level token and Interactivity observed on; the `/dispatch` registration and one real submission are still owner-side (CLAUDE.md, "ACTION REQUIRED on the Slack app")
 
 ---
 
@@ -1448,7 +1454,13 @@ the bot-task ledger. **The real fix, tasks as a second uid or in a child contain
 {{.HostConfig.CapDrop}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' jt-agent` prints
 `[no-new-privileges:true] [ALL] 4294967296 1024` and a real `TASK:` has run after it.
 
-**Status:** decided 2026-12-08 (cheap hardening, rest accepted); closes on the box check above
+**Close sweep 2026-12-08: half of the close condition is seen.** The box check after the
+recreate (reported 2026-12-08) printed `[no-new-privileges:true] [ALL] 4294967296 1024`, with
+`CapEff` 0, `NoNewPrivs` 1, and the Claude CLI check PASSED. No `TASK:` has run since: the last
+was the 07:00 morning briefing, before the recreate (`#sqtools-ops`, read 2026-12-08). The next
+07:00 briefing is that run; close on its result card.
+
+**Status:** decided 2026-12-08 (cheap hardening, rest accepted); keys seen on the box 2026-12-08; closes on the first real `TASK:` after it
 
 ---
 
@@ -1649,7 +1661,7 @@ sources are byte-identical to the original, and `tests/integration.test.js` now 
 `lib/llm-fallback.js` for the `runWithFallback` wiring and asserts the facade exports that same
 function. Who is on the fallback chain (WIRING-AND-SEAMS §4) is unchanged. **The suite did not
 move with it**: `tests/llm-runner.test.js` (1864) tests the module through the facade and passes
-unchanged, so cutting it is Wave T's question, which waits on #44. `lib/integrations/holidays.js`
+unchanged, so cutting it is Wave T's question, which waited on #44 (#44 closed; the suite was split 2026-11-07, one per module). `lib/integrations/holidays.js`
 differs in one way: **`parseDate`/`formatDate` did not go to `lib/time-format.js`.** They read
 and write the process-local date, and every helper there names its zone, so moving them means
 choosing a zone, which is a behaviour change. They moved unchanged to `local-date.js`, and #76
