@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-09** filing **#96** (one owner inbox; phase 1 built) those print **17** open items — **3** P1, **11** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-09** filing **#97** (what the 2026-12-09 security-review fixes left open) those print **16** open items — **3** P1, **10** P2, **3** P3 — and no duplicate ID.
 
 On **2026-12-08** closing **#27** (hardening seen on the box and a real task run after it) and **#43** (the first `/dispatch` submission ran) those print **15** open items — **3** P1, **9** P2, **3** P3 — and no duplicate ID.
@@ -671,8 +673,9 @@ work behind an owner's name, which is the opposite of the point.
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 
-**P2 — real gaps, no risk to the running process** (10)
+**P2 — real gaps, no risk to the running process** (11)
 
+- **#96** — [One owner inbox: everything that needs the owner in one place, formulated by the bots and cross-checked by another agent](#96-one-owner-inbox-everything-that-needs-the-owner-in-one-place-formulated-by-the-bots-and-cross-checked-by-another-agent)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
 - **#10** — [Split the god-files that break the repo's own 300-line rule](#10-split-the-god-files-that-break-the-repos-own-300-line-rule)
@@ -1018,6 +1021,146 @@ fallback that makes the event path safe to have.
 ---
 
 ## P2 — Real gaps, no risk to the running process
+
+### 96. One owner inbox: everything that needs the owner in one place, formulated by the bots and cross-checked by another agent
+**Filed 2026-12-09,** from the owner (2026-12-09): "we need to start pointing tasks into a
+single thread or window for me - today everything is scattered around to rooms i rarely
+read - the goal is the bots formulate my tasks and check each others work where
+appropriate (ie jester critiques others)". With #16's rule (2026-12-06): minimal noise,
+"my slack notifications are noise i ignore". **Phase 1 BUILT 2026-12-09 (owner approved
+"Build phase 1"):** `lib/owner-inbox.js` and its store, cards and buttons; every pending
+approval and every HIGH notice reaches the owner as one batch DM from the bot, at most one
+per 4 h, none 21:00-07:00 Toronto; `ASK: ping` sends one test DM. Phases 2-4 and decisions
+(b)-(d) below are still open; the item closes when phase 4 lands.
+
+**The problem, read from code at `2e0cdf8`.** What needs the owner lands in at least six
+places, and some of it lands nowhere:
+- `#sqtools-ops`: the task threads (#16), the HIGH digest and its proposals (#37,
+  `lib/high-digest.js`), every `notifyOps` failure, standups, the weekly runs line, and a
+  running task's question with an @-mention (#5, `lib/task-question.js`).
+- `#secretary-inbox`: SqTools alerts with Silence / Nag / Close (`lib/sqtools-alert-intake.js`),
+  CRITICAL owner notices (`lib/notify-owner-core.js`), Remember-email suggestions.
+- `#sqtools-alerts`: the nightly security report (`lib/nightly-security-review.js`).
+- `#jester-agent`: the weekly critique. The social agent's channel: drafts with Publish.
+  `#claude-bridge`: the monthly memory review.
+- **Nowhere:** the approval queue. `queueTask` is called by `lib/security-followup.js`,
+  `lib/high-digest.js` and `lib/task-split.js`, and nothing announces a queued item; the
+  owner sees it only by typing `ASK: pending approvals`
+  (`grep -rn "queueTask(" lib | grep -v approval-queue` regenerates the list).
+
+**Proposal.**
+
+1. **Where: the owner's DM with the bot, one card per item; and ONE ping on a path that
+   really reaches him.** Revised 2026-12-09 on the owner's word: "i thnk we researched dm's
+   and i cant get notifed for them - dm's are fine i think but we need 1 alert somewhere
+   that i need to be pinged". So the cards go to the DM (`lib/slack-web.js` `sendDM`), each
+   item ONE card with buttons; acting on it edits the card to a one-line outcome, so the DM
+   reads top to bottom as "what is still open". A Slack DM does not notify him, so **the
+   ping does not use Slack**:
+   - **When:** a new card is waiting and no ping was sent in the last 4 hours; never between
+     21:00 and 07:00 Toronto (held to 07:00); one line, "N items waiting in your bot DM".
+     A CRITICAL card skips the 4-hour wait, not the night hours.
+   - **How (owner's choice; revised 2026-12-09 after he said the bot has no text plan):**
+     (o) **A Slack DM from the bot.** The owner (2026-12-09) thought the bot's DMs "come
+     from me". In code they cannot: the bridge has ONE Slack client, built from
+     `SLACK_BOT_TOKEN` (`bridge-agent.js:96`); no user token (`xoxp`) is read anywhere, and
+     `lib/slack-web.js` `sendDM` opens the DM with `conversations.open` as the bot. A
+     message that shows as from himself was posted with HIS token, e.g. by a Claude
+     connector acting as him, which Slack never notifies. So a bot DM is a free ping path if
+     his phone alerts for it; phase 1 adds `ASK: ping`, which sends one ping on the
+     chosen path, to prove it before relying on it.
+     (i) **a push app (ntfy)**, free, no account or credential: the bridge
+     POSTs one line to a private topic over HTTPS and the phone app alerts with its own
+     sound, so the one sound that means "the bots need you" is this one; it can later be
+     self-hosted on the NAS. (ii) Email: the current Google token is read-only, so it needs a
+     new token with `gmail.send`, and a message from his own account to itself does not
+     notify in the Gmail app, so it would need a second address. (iii) A text through his
+     own phone's plan (httpSMS, an app on his Android phone): free, but the text comes from
+     his own number to his own number, which may not alert. **Ruled out:** Twilio (a paid
+     number); carrier email-to-text gateways (Bell and Rogers retired theirs; their
+     community forums and Bell's "Text via Email service end of life" FAQ, checked
+     2026-12-09).
+   - **Can the bot text him today? No.** `lib/integrations/httpsms.js` has a `sendSMS`,
+     but nothing requires that module (`grep -rn "require(.*httpsms" --include=*.js .`
+     prints nothing outside node_modules), there is no Twilio code at all, and so no SMS has
+     ever been sent. Its variables (`HTTPSMS_API_KEY`, `HTTPSMS_PHONE_NUMBER`, `TWILIO_*`)
+     are commented out in `.env.example`; whether the box sets them is unverified here.
+   - The ping is its own module (`lib/owner-ping.js`) behind one function, so the path can
+     change without touching the inbox. A ping that fails is posted to `#sqtools-ops`.
+   - **Slack scope:** reading his reply to a task question (#5) in a DM thread needs
+     `im:history`, not held today (`channels:history` only); added with phase 3.
+2. **What goes there: only what needs the owner's decision or hands.**
+   | Card | Buttons | Today |
+   |------|---------|-------|
+   | Approval-queue item (decomposer subtask, HIGH-digest proposal, security fix task) | Approve / Reject | silent, `ASK: pending approvals` only |
+   | Security finding CRITICAL/HIGH | Fix / Accept risk / Dismiss | report in `#sqtools-alerts`, task queued silently |
+   | Security MEDIUM/LOW | one weekly card listing them, each with Fix / Dismiss | MEDIUM/LOW never become tasks |
+   | ACTION REQUIRED / HIGH notice (owner's own to-dos, e.g. "add X to .env") | Done / Snooze 7d | hourly digest in `#sqtools-ops` |
+   | SqTools alert needing ack | Silence / Nag me / Close today (unchanged handler) | `#secretary-inbox` |
+   | Task question from a running task (#5) | reply in the card's thread | @-mention in the ops task thread |
+   | Social draft, memory suggestion | Publish / Edit / Reject; Save / Skip (unchanged handlers) | agent channels |
+   | Fix ready (a code task finished on a branch) | compare link, "merge: <branch>" stays the owner's | result card in the ops thread |
+
+   **Stays out:** task progress and result threads (#16 stays in `#sqtools-ops` as the log;
+   the inbox card only links to it), run-watch alerts, boot lines, `notifyOps` failures,
+   standups, inbox-check heartbeats, the security report itself, the jester's weekly post.
+   Those are records, not asks. A failure becomes a card only when it needs the owner to act
+   (it then says what to do), decided per call site, not by moving all of ops.
+3. **How it builds on #16 and #5 (merged in PR #136, `073d7e2`): builds on, revises one
+   thing.** The per-task thread in `#sqtools-ops` is kept unchanged. #5's question moves: it
+   is posted as an inbox card (with a link to the task thread), and the answer is read from
+   the card's thread replies instead of the ops thread; the @-mention goes, since the daily
+   DM replaces it. Same 3-question limit, same `scripts/ask-owner.js`.
+4. **Cross-check: a reviewer is declared, attached, and gates nothing.** A producing agent's
+   definition may declare `reviewed_by: <agent>`. Before its item's card is posted, the
+   reviewer gets ONE turn, no tools, an empty temp cwd (the shape `lib/weekly-critique.js`
+   and `lib/high-digest.js` already use), and its verdict is one line on the card:
+   ":performing_arts: jester: agrees" or "... concern: <one sentence>". The card is posted
+   whether or not the review succeeds (a failed review says so on the card); the reviewer
+   never blocks, approves or edits, which keeps `docs/JESTER-DESIGN.md`'s rule that the
+   jester gates nothing. Proposed pairings:
+   - **jester reviews proposals**: HIGH-digest next steps (secretary), decomposer subtasks,
+     social drafts. "Is this worth John's time, and what is it missing?"
+   - **security reviews fixes**: when a Fix task finishes on its branch, the security agent
+     reviews that branch's diff (the nightly per-file path, `lib/diff-parts.js`) and the
+     card says whether the finding is resolved before the owner merges.
+   - **code-bridge reviews security findings** before a Fix card is offered: "real, or a
+     false positive?" (the 2026-12-08 "memory poisoning" HIGH was already mitigated).
+   Cost: one extra turn per card, bounded by the batching below.
+5. **Security findings, end to end (the owner's earlier idea, folded in).** Fix = approve:
+   it queues a code task for the repo's code agent on branch `security-fix/<finding key>`,
+   never merged by the bot; when it ends the card becomes "Fix ready" with the compare
+   link and security's re-check. Accept risk records the owner's choice and suppresses that
+   finding for 90 days, then it is offered again. Dismiss suppresses it for good (a false
+   positive). LOW/MEDIUM collect into one Monday card. This replaces the in-process 24-hour
+   dedup (`lib/security-followup-dedup.js`, forgotten on restart) with the durable store.
+6. **Dedup and batching.** Every card has a stable key (approval id, Gmail id, finding key
+   = repo + file + severity + normalised issue words, notice text hash, draft id). The
+   store `$WORK_DIR/owner-inbox.json` maps key -> card ts and state. A repeat of an open
+   item EDITS its card ("seen 3 times, last <time>") instead of posting; a decided key is
+   not re-posted (except Accept risk after 90 days). At most 10 new cards a day per
+   source; the overflow is one "and N more" card. The HIGH digest stops posting to ops once
+   its notices are cards.
+7. **Modules (no duplication: the inbox is a store, a renderer and a router; every
+   decision still runs through the handler that owns it today).**
+   `lib/owner-inbox-store.js` (keys, states, suppression, temp-then-rename),
+   `lib/owner-inbox-cards.js` (Block Kit per card kind, pure),
+   `lib/owner-inbox.js` (post or edit a card, the daily DM; never throws),
+   `lib/owner-inbox-review.js` (the reviewer turn), and routing in `lib/socket-routing.js`
+   to the existing handlers (`approval-queue` approve/reject, `sqtools-alert-buttons`,
+   `social-buttons`, `memory-buttons`). Cards go to `ALLOWED_USER_IDS`' owner; the ping's settings unset = no ping, reported once at boot.
+
+**Phases (each its own branch, full suite 0 skipped, owner merges):**
+1. Store, cards in the DM, the ping; approval-queue items and HIGH notices as cards.
+2. Security findings: Fix / Accept risk / Dismiss, weekly LOW/MEDIUM card, Fix-ready re-check.
+3. Move SqTools acks, task questions (#5), social drafts and memory suggestions into the inbox.
+4. Reviewers (`reviewed_by:`), jester on proposals, code-bridge on findings.
+
+**Owner decisions needed:** (a) ~~the ping path~~ **DECIDED 2026-12-09: a Slack DM from the bot** (owner's choice on the card), proved with `ASK: ping`, ntfy the fallback if it does not alert; (b) SqTools alerts MOVE to the inbox (proposed) or are mirrored;
+(c) the reviewer pairings in 4; (d) Accept risk expiring after 90 days.
+
+**Closes when** phases 1-4 are on main and the owner has acted on a card of each kind in
+his bot DM on the box, and a ping reached his phone.
 
 ### 68. The bridge image serves node only, for an estate that is one-third python — and it is not a config edit
 **Filed 2026-09-20,** by the dispatch sent to add python and pip to the image; it stopped

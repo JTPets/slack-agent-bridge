@@ -524,8 +524,8 @@ describe('the wiring in bridge-agent.js', () => {
         // a handler on the seam without the allowlist still fails this.
         // LOGIC CHANGE 2026-11-09: a fourth, the social post draft buttons
         // (handleSocialInteraction), held to the same rule.
-        const handlers = (seam.match(/handle(SlashCommand|ViewSubmission|AckAction|SocialInteraction|MemoryAction)\(envelope/g) || []).length;
-        expect(handlers).toBe(5); // 2026-12-08: the bot-memory buttons (#95 phase 2)
+        const handlers = (seam.match(/handle(SlashCommand|ViewSubmission|AckAction|SocialInteraction|MemoryAction|InboxAction)\(envelope/g) || []).length;
+        expect(handlers).toBe(6); // 2026-12-08: the bot-memory buttons (#95 phase 2); 2026-12-09: the owner-inbox buttons (#96)
         expect((seam.match(/isAuthorized:\s*isUserAuthorized/g) || []).length).toBe(handlers);
     });
 

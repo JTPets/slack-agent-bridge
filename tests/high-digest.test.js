@@ -173,7 +173,7 @@ describe('notify-owner HIGH', () => {
         // lib/background-watches.js since 2026-12-06 (WORK-TODO #10).
         const { partSource } = require('./helpers/bridge-sources');
         const src = partSource('background-watches');
-        expect(src).toMatch(/const HIGH_DIGEST_INTERVAL_MS = highDigestInterval\(\);\s*if \(HIGH_DIGEST_INTERVAL_MS > 0\) \{\s*const highDigest = createHighDigest\(\{ notify: postToOps, bridgeChannelId: bridgeChannel \}\);/);
+        expect(src).toMatch(/const HIGH_DIGEST_INTERVAL_MS = highDigestInterval\(\);\s*if \(HIGH_DIGEST_INTERVAL_MS > 0\) \{\s*const highDigest = createHighDigest\(\{ notify: postToOps, bridgeChannelId: bridgeChannel, inbox \}\);/);
         expect(partSource('bridge-agent')).toMatch(/startBackgroundWatches\(\{[\s\S]{0,200}bridgeChannel: BRIDGE_CHANNEL/);
     });
 });
