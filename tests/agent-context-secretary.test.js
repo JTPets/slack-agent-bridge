@@ -1,5 +1,13 @@
 'use strict';
 
+// A synthetic sender, never the owner's real address (nightly security review 2026-12-09).
+const savedAlertSenders = process.env.SQTOOLS_ALERT_SENDERS;
+process.env.SQTOOLS_ALERT_SENDERS = 'alerts@sqtools.example';
+afterAll(() => {
+    if (savedAlertSenders === undefined) delete process.env.SQTOOLS_ALERT_SENDERS;
+    else process.env.SQTOOLS_ALERT_SENDERS = savedAlertSenders;
+});
+
 /**
  * lib/agent-context-secretary.js (2026-12-07): the secretary's owner-task list is the
  * whole list, bounded only by MAX_OWNER_TASK_LINES, and a SqTools alert reaches her
@@ -78,7 +86,7 @@ describe('an alert reaches the secretary with its email text', () => {
 
     const NOW = new Date('2026-12-07T13:05:00Z');
     const failedJob = {
-        id: 'gm-1', from: 'JT Pets - SqTools Alerts <jtpets@jtpets.ca>', date: '2026-12-07T12:00:00Z',
+        id: 'gm-1', from: 'JT Pets - SqTools Alerts <alerts@sqtools.example>', date: '2026-12-07T12:00:00Z',
         subject: '[SqTools] ALERT: Job FAILED: Host automation watch',
         body: 'Job: Host automation watch\nStatus: FAILED\nError: backup status file is 30 hours old',
     };

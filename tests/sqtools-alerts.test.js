@@ -9,9 +9,17 @@
 
 'use strict';
 
+// A synthetic sender, never the owner's real address (nightly security review 2026-12-09).
+const savedAlertSenders = process.env.SQTOOLS_ALERT_SENDERS;
+process.env.SQTOOLS_ALERT_SENDERS = 'alerts@sqtools.example';
+afterAll(() => {
+    if (savedAlertSenders === undefined) delete process.env.SQTOOLS_ALERT_SENDERS;
+    else process.env.SQTOOLS_ALERT_SENDERS = savedAlertSenders;
+});
+
 const alerts = require('../lib/sqtools-alerts');
 
-const FROM = 'JT Pets - SqTools Alerts <jtpets@jtpets.ca>';
+const FROM = 'JT Pets - SqTools Alerts <alerts@sqtools.example>';
 const mail = (subject, extra = {}) => ({ id: 'm1', from: FROM, subject, body: '', ...extra });
 
 describe('isSqToolsAlert', () => {
@@ -26,7 +34,7 @@ describe('isSqToolsAlert', () => {
     });
 
     test('sender comparison ignores case and the display name', () => {
-        expect(alerts.isSqToolsAlert({ from: 'JTPETS@JTPETS.CA', subject: '[sqtools] ALERT: x' })).toBe(true);
+        expect(alerts.isSqToolsAlert({ from: 'ALERTS@SQTOOLS.EXAMPLE', subject: '[sqtools] ALERT: x' })).toBe(true);
     });
 
     test('SQTOOLS_ALERT_SENDERS replaces the default list', () => {
