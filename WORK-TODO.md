@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-09** filing **#97** (what the 2026-12-09 security-review fixes left open) those print **16** open items — **3** P1, **10** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-08** closing **#27** (hardening seen on the box and a real task run after it) and **#43** (the first `/dispatch` submission ran) those print **15** open items — **3** P1, **9** P2, **3** P3 — and no duplicate ID.
 
 On **2026-12-08** building and closing **#5** (a running task asks the owner in its thread) those print **17** open items — **4** P1, **10** P2, **3** P3 — and no duplicate ID.
@@ -501,6 +503,7 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #78 | P2 | **CLOSED 2026-12-06** (owner's press, purged) | — | — | The owner pressed Close today on `1a24ba` in `#secretary-inbox` ("Closed for today by @John - JT Pets at Dec 6, 2:47 PM", on `7ea8afa`); what was left moved to #93 |
 | #94 | P2 | **CLOSED 2026-12-06** | — | M | `lib/task-split.js`: a complex TASK: a person typed is decomposed (no tools, temp cwd) and its subtasks queued for approval (source `decomposer`), listed in its thread; a bot-posted task is never split again; a failed or one-part split runs whole; a repo split ends with an integration-coordinator subtask that merges the subtask branches into one final branch (owner, 2026-12-06). `tests/task-split.test.js` |
 | #95 | P3 | Phases 1-2 built (2026-12-06, 2026-12-08); attachments open | — | S | Bot memory vault, suggested saves (Save/Skip), bare `remember:`, Remember emails and the monthly still-true post built; attachments wait on the `files:read` scope |
+| #97 | P2 | OPEN, filed 2026-12-09 | — | S | The review's fixes are built; left: SqTools sender authentication (needs one real alert's Authentication-Results), suggestion provenance, old captures in the vault history, the review post's channel |
 | #93 | P2 | OPEN, filed 2026-12-06; parts 1-2 built 2026-12-08 | — | S | #78's remainder: ambiguous short ids, daily reports Unrecognised, "orders not sent" (SqTools), staff visibility |
 | #88 | P2 | Phase 1 BUILT 2026-11-25 | — | M | Bulk senders recorded per inbox check with their unsubscribe links (`ASK: unsubscribe`, `ASK: sender <id> unsubscribed|keep`); the learning loop and the filtered briefing wait for the owner's design answer |
 | #79 | P2 | **CLOSED 2026-11-07** (B18, filed and fixed, purged) | B18 | S | A Gemini 402 "prepayment credits are depleted" was reported as a rate limit; `lib/llm-http-failure.js` classifies billing first and every Gemini failure is tagged. Guard `tests/llm-http-failure.test.js` |
@@ -668,7 +671,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 
-**P2 — real gaps, no risk to the running process** (9)
+**P2 — real gaps, no risk to the running process** (10)
 
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
@@ -679,6 +682,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#80** — [Activating an agent ignores its checklist, and a checklist tick proves nothing](#80-activating-an-agent-ignores-its-checklist-and-a-checklist-tick-proves-nothing)
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
+- **#97** — [Nightly security review 2026-12-09: what the fix branch did not close, and why](#97-nightly-security-review-2026-12-09-what-the-fix-branch-did-not-close-and-why)
 
 **P3 — nice to have / uncertain ROI** (3)
 
@@ -2077,6 +2081,41 @@ alert still shown as Unrecognised after deploy means the wording differs. What r
 ---
 
 ---
+
+### 97. Nightly security review 2026-12-09: what the fix branch did not close, and why
+**Filed 2026-12-09,** from the owner's paste of the 4-part Daily Security Review of the six
+commits shipped 2026-12-08. The branch that files this item fixed the rest: the one-click
+unsubscribe connects only to the address it checked (DNS rebinding) and refuses every
+non-global range (`lib/ip-ranges.js`), one request in flight per sender; Remember emails need
+Gmail's authentication (SENT, or DMARC / aligned DKIM pass) and `MEMORY_EMAIL_SENDERS` has no
+default; no raw email text is kept with a suggestion; every bot-memory write needs the memory
+owner (`MEMORY_OWNER_IDS`, else the first allowlisted id); memory refuses codes, long numbers
+and credentials; the `ack` prefix fallback names the alert it chose and will not silence
+through it; SqTools alert subjects are escaped in Slack; no test carries the owner's address.
+The compose finding (LOW) was already met: the box showed uid 1000, CapEff 0, NoNewPrivs 1 on
+2026-12-08 (#27 closed on that evidence, 84626f8). **Left, each with its reason:**
+- **SqTools alert senders are matched by From only.** The subject is now escaped and the
+  buttons need the allowlist, so a spoof can only post a false alert. Requiring Gmail's
+  verdict (`lib/mail-auth.js`) is one line, but not before one real SqTools alert is seen to
+  carry `dmarc=pass`: if SqTools' mail does not pass, the change would drop every real alert.
+  **Owner step:** open one SqTools alert in Gmail, Show original, and paste the
+  `Authentication-Results` line (the DMARC/DKIM words only).
+- **Provenance of a suggested save.** An agent's `REMEMBER?` line can carry text an email or
+  web page put in front of it. Save is now the owner's alone and refuses secrets, so nothing
+  lands unseen; recording which untrusted source fed the answer is a design change to the
+  suggestion record, not a patch.
+- **Raw email text already in the vault's history.** Rows written before the fix carried a
+  `capture` field; `save()` drops it on the next write, but the vault's local git history keeps
+  old versions. Not rewritten (a history rewrite of the only memory copy for a few lines is
+  worse than the exposure, which is local to the NAS). If any Remember email was captured
+  before deploy, the owner can say so and the vault history can be squashed deliberately.
+- **The monthly still-true post goes to `#claude-bridge`,** readable by every member. Its
+  buttons are owner-only now; whether facts belong in a channel others read is the owner's
+  call.
+- **A one-click unsubscribe tells the sender the address is live.** Inherent to RFC 8058; the
+  control is that the owner approves each sender. Accepted, not a defect.
+- **#27's accepted exposure** (a task can reach the live deployment) stays on #57, where its
+  fix was moved on 2026-12-08.
 
 ## P3 — Nice to have / uncertain ROI
 

@@ -8,6 +8,14 @@
 
 'use strict';
 
+// A synthetic sender, never the owner's real address (nightly security review 2026-12-09).
+const savedAlertSenders = process.env.SQTOOLS_ALERT_SENDERS;
+process.env.SQTOOLS_ALERT_SENDERS = 'alerts@sqtools.example';
+afterAll(() => {
+    if (savedAlertSenders === undefined) delete process.env.SQTOOLS_ALERT_SENDERS;
+    else process.env.SQTOOLS_ALERT_SENDERS = savedAlertSenders;
+});
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -16,7 +24,7 @@ const intake = require('../lib/sqtools-alert-intake');
 const ack = require('../lib/sqtools-alert-ack');
 const router = require('../lib/command-router');
 
-const FROM = 'JT Pets - SqTools Alerts <jtpets@jtpets.ca>';
+const FROM = 'JT Pets - SqTools Alerts <alerts@sqtools.example>';
 // 14:00 UTC = 09:00 Toronto, Mon 2026-11-02.
 const NOW = new Date('2026-11-02T14:00:00Z');
 const HOUR = 60 * 60 * 1000;

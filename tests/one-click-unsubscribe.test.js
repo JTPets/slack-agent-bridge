@@ -20,7 +20,7 @@ const { describeBulkMail } = require('../lib/integrations/bulk-mail');
 const { decideAgentChannelVerb } = require('../lib/agent-channel-verbs');
 
 const T0 = new Date('2026-12-08T15:00:00Z');
-const PUBLIC = async () => [{ address: '203.0.113.10', family: 4 }];
+const PUBLIC = async () => [{ address: '93.184.216.34', family: 4 }];
 
 let dir;
 let file;
@@ -144,6 +144,6 @@ describe('oneClickRefusal: only the header URL, only https, never a local host',
         for (const a of ['10.1.2.3', '127.0.0.1', '172.16.0.1', '192.168.0.1', '169.254.1.1', '100.100.1.1', '::1', 'fd00::1', '::ffff:192.168.1.1']) {
             expect(oneClick.isPrivateAddress(a)).toBe(true);
         }
-        for (const a of ['203.0.113.10', '8.8.8.8', '2606:4700::1']) expect(oneClick.isPrivateAddress(a)).toBe(false);
+        for (const a of ['93.184.216.34', '8.8.8.8', '2606:4700::1']) expect(oneClick.isPrivateAddress(a)).toBe(false);
     });
 });

@@ -184,6 +184,13 @@ describe('what an agent is given', () => {
 describe('the verbs', () => {
     const cmd = require('../lib/memory-commands');
     const router = require('../lib/command-router');
+    const OWNER_ID = 'U_OWNER';
+    const savedOwners = process.env.MEMORY_OWNER_IDS;
+    beforeAll(() => { process.env.MEMORY_OWNER_IDS = OWNER_ID; });
+    afterAll(() => {
+        if (savedOwners === undefined) delete process.env.MEMORY_OWNER_IDS;
+        else process.env.MEMORY_OWNER_IDS = savedOwners;
+    });
     const { decideAgentChannelVerb } = require('../lib/agent-channel-verbs');
 
     test('parseRemember reads topic, replaces and until; no topic is general', () => {
@@ -193,7 +200,7 @@ describe('the verbs', () => {
     });
 
     test('`remember: <fact>` as the owner types it reaches the verb', async () => {
-        const r = await router.runCommand('remember: vendors: Acme delivers <Tuesdays>');
+        const r = await router.runCommand('remember: vendors: Acme delivers <Tuesdays>', { userId: OWNER_ID });
         expect(r).toMatchObject({ handled: true, verb: 'remember', ok: true });
         expect(r.text).toContain('Acme delivers &lt;Tuesdays&gt;');
         const m = await router.runCommand('memory vendors');
@@ -203,8 +210,8 @@ describe('the verbs', () => {
     });
 
     test('a duplicate is refused with the id to replace', async () => {
-        await router.runCommand('remember vendors: Acme delivers Tuesdays');
-        const r = await router.runCommand('remember vendors: acme delivers tuesdays');
+        await router.runCommand('remember vendors: Acme delivers Tuesdays', { userId: OWNER_ID });
+        const r = await router.runCommand('remember vendors: acme delivers tuesdays', { userId: OWNER_ID });
         expect(r.ok).toBe(false);
         expect(r.text).toMatch(/\(replaces m-[0-9a-z]+\)/);
     });

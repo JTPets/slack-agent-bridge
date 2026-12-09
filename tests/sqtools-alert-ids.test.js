@@ -11,6 +11,14 @@
 
 'use strict';
 
+// A synthetic sender, never the owner's real address (nightly security review 2026-12-09).
+const savedAlertSenders = process.env.SQTOOLS_ALERT_SENDERS;
+process.env.SQTOOLS_ALERT_SENDERS = 'alerts@sqtools.example';
+afterAll(() => {
+    if (savedAlertSenders === undefined) delete process.env.SQTOOLS_ALERT_SENDERS;
+    else process.env.SQTOOLS_ALERT_SENDERS = savedAlertSenders;
+});
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -19,7 +27,7 @@ const intake = require('../lib/sqtools-alert-intake');
 const ack = require('../lib/sqtools-alert-ack');
 const alerts = require('../lib/sqtools-alerts');
 
-const FROM = 'JT Pets - SqTools Alerts <jtpets@jtpets.ca>';
+const FROM = 'JT Pets - SqTools Alerts <alerts@sqtools.example>';
 const NOW = new Date('2026-12-06T14:00:00Z');
 // Two ids sharing their first 6 characters, as 2026-12-06's `1a2496` did.
 const JOB = '1a2496aa11bb22cc';
@@ -117,5 +125,39 @@ describe('part 2: the daily subjects are recognised', () => {
         expect(alerts.KINDS).toBe(catalogue.KINDS);
         expect(alerts.SEVERITY).toBe(catalogue.SEVERITY);
         expect(new Set(alerts.KINDS.map((k) => k.kind)).size).toBe(alerts.KINDS.length);
+    });
+});
+
+describe('nightly security review 2026-12-09', () => {
+    test('a shared prefix that falls back to the open alert NAMES it; silence through the fallback is refused', async () => {
+        await ack.handleAck({ args: '1a2496f silence', now: NOW, stateFile, userId: 'U1' });
+        const silenced = await ack.handleAck({ args: '1a2496 silence', now: NOW, stateFile, userId: 'U1' });
+        expect(silenced.ok).toBe(false);
+        expect(silenced.text).toMatch(/matches 2 alerts.*exact id: `1a2496a`/);
+        expect(intake.readState(stateFile).recent.find((r) => r.id === JOB).ack).toBeNull();
+        const closed = await ack.handleAck({ args: '1a2496 close', now: NOW, stateFile, userId: 'U1' });
+        expect(closed.ok).toBe(true);
+        expect(closed.text).toMatch(/`1a2496` matches 2 alerts; this is the one still open: Job FAILED: nightly backup/);
+    });
+
+    test('a subject carrying Slack control text is shown literally', async () => {
+        const out = [];
+        const own = path.join(dir, 'escape.json');
+        await intake.processSqToolsAlerts({
+            emails: [mail('ffee0011', '[SqTools] ALERT: Job FAILED: <!channel> see <https://evil.example|your bank>')],
+            slack: { chat: { postMessage: async (a) => { out.push(a); return { ok: true }; } } }, channelId: 'C_SEC', now: NOW, stateFile: own,
+        });
+        expect(out[0].text).not.toMatch(/<!channel>|<https:/);
+        expect(out[0].text).toContain('&lt;!channel&gt;');
+        const listed = await ack.handleAck({ args: '', now: NOW, stateFile: own });
+        expect(listed.text).not.toContain('<!channel>');
+    });
+
+    test('no test file carries the owner\'s real address', () => {
+        const real = ['jtpets', 'jtpets.ca'].join('@');
+        const dirTests = path.join(__dirname);
+        const hits = fs.readdirSync(dirTests).filter((f) => f.endsWith('.js'))
+            .filter((f) => fs.readFileSync(path.join(dirTests, f), 'utf8').includes(real));
+        expect(hits).toEqual([]);
     });
 });
