@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-08** closing **#27** (hardening seen on the box and a real task run after it) and **#43** (the first `/dispatch` submission ran) those print **15** open items — **3** P1, **9** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-08** building and closing **#5** (a running task asks the owner in its thread) those print **17** open items — **4** P1, **10** P2, **3** P3 — and no duplicate ID.
 
 On **2026-12-08** building and closing **#16** (one thread per task in `#sqtools-ops`) those print **18** open items — **4** P1, **11** P2, **3** P3 — and no duplicate ID.
@@ -478,13 +480,13 @@ Verdicts: **OPEN** (repo work remains), **REPO DONE** (only owner-side remains),
 | #25 | P1 | **CLOSED 2026-10-10** (purged) | OA | — | The live compose (owner-supplied 2026-10-10) mounts `/share/CACHEDEV1_DATA/jt-agent/work:/tmp/bridge-agent`, so a recreate keeps preserved clones; `docker-compose.example.yml` now matches |
 | #3 | P1 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Observed live in `#sqtools-ops`: every boot since 2026-10-01 posts "Scheduler refused 2 job(s)" for the planned `social-media` and `marketing`, and story-bot's scheduled job runs in its joined channel (Friday 18:00 posts) |
 | #4 | P1 | Cheap half DONE in B5 (immediate poll after `/dispatch`, one sweep at a time); socket intake parked | B5 | S/M | Namesake (message intake on the socket) is parked by its own text. Suggest P3: latency, not a defect |
-| #43 | P1 | REPO DONE | OA | — | `/dispatch` built and wired (`bridge-agent.js:2588`); Slack app steps remain. Suggest P2 |
+| #43 | P1 | **CLOSED 2026-12-08** (purged) | OA | — | The owner registered `/dispatch`; his "Hardening Check" submission (2026-12-08 11:56 Toronto) was posted by the form in `#claude-bridge` and ran to a result card |
 | #68 | P2 | Venv half DONE in B6; image adopted 2026-11-09; Phase-3 pytest DONE in B29 (2026-11-12) | OA | M | `lib/python-venv.js`, `lib/python-test-command.js`; `python3 -m venv` works in the live image. Left: name the pins, a real python dispatch (needs #57) |
 | #4b | P2 | OWNER DECISIONS ONLY (B4) | OD | — | Repo halves done in B4: all 59 `process.env` reads are in `.env.example` and `CLAUDE.md`, guarded. Left: the infra-repo/secrets-store decision and cleaning unread keys out of the live `.env` |
 | #30 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | M | Every client is built by `lib/slack-web.js` `createWebClient()`, which redacts every `chat.*` post; the six helper copies delegate to `postText`/`sendDM`. Guard `tests/slack-redaction.test.js` |
 | #31 | P2 | **CLOSED 2026-10-04** (B3, purged) | B3 | S | `lib/digest-failures.js` uses llm-runner `isRateLimitError`; no line promises a retry or re-queue. Guard `tests/digest-failures.test.js` |
 | #26 | P2 | **CLOSED 2026-10-10** (B16, purged) | B16 | — | Production booted on `546c3d6` (boot post 2026-10-05 16:17 EDT), whose `.gitignore:108` ignores `docker-compose.yml`, so `git check-ignore` matches in the deploy tree |
-| #27 | P2 | decided 2026-12-08; box check | OD | — | Cheap hardening in the example compose; rest accepted, the uid/child-container fix rides with #57 |
+| #27 | P2 | **CLOSED 2026-12-08** (purged) | OD | — | Cheap hardening live: `docker inspect` showed `[no-new-privileges:true] [ALL] 4294967296 1024`, and a real task after the recreate ran as uid 1000 with CapEff 0, NoNewPrivs 1. The rest was accepted by the owner; the second-uid / child-container fix rides with #57 |
 | #75 | P2 | **CLOSED 2026-10-10** (purged) | OD | — | The live compose (owner-supplied 2026-10-10) has no `/repo` mount, so the exposure does not exist on the box; `docker-compose.example.yml` now matches |
 | #81 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | Every scheduled bot-posted `TASK:` ran after the ledger deployed (`7419c29`, 2026-11-25 07:34): the 07:00 morning briefing every day 2026-11-26 to 12-06, story-bot's draft 2026-12-04 18:00 |
 | #82 | P1 | **CLOSED 2026-12-06** (close sweep, purged) | B32 | — | The 2026-11-26 01:00 audit and every one after it reports on `jtpets/slack-agent-bridge` commits, not on the `update-gate` checkout |
@@ -660,18 +662,16 @@ work behind an owner's name, which is the opposite of the point.
 
 *Regenerated from the headings. Do not append to it by hand; re-run the command above.*
 
-**P1 — protects or unblocks the live deployment** (4)
+**P1 — protects or unblocks the live deployment** (3)
 
 - **#56** — [`npm test` fails intermittently inside jest's globalSetup — twice, unreproduced](#56-npm-test-fails-intermittently-inside-jests-globalsetup--twice-unreproduced)
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
-- **#43** — [A flattened dispatch loses its fields — the connection for the fix exists, the command does not](#43-a-flattened-dispatch-loses-its-fields--the-connection-for-the-fix-exists-the-command-does-not)
 
-**P2 — real gaps, no risk to the running process** (10)
+**P2 — real gaps, no risk to the running process** (9)
 
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
 - **#4b** — [Config surface is undocumented and cross-stack infra is unowned — INVENTORY FILED 2026-09-14](#4b-config-surface-is-undocumented-and-cross-stack-infra-is-unowned--inventory-filed-2026-09-14)
-- **#27** — [A task has write access to the entire live deployment, including every credential — recorded, undecided](#27-a-task-has-write-access-to-the-entire-live-deployment-including-every-credential--recorded-undecided)
 - **#10** — [Split the god-files that break the repo's own 300-line rule](#10-split-the-god-files-that-break-the-repos-own-300-line-rule)
 - **#37** — [`notifyOwner(msg, PRIORITY.HIGH)` goes nowhere and returns success](#37-notifyownermsg-priorityhigh-goes-nowhere-and-returns-success)
 - **#57** — [Before the bridge is given a private-repo credential — the constraints, not the plan](#57-before-the-bridge-is-given-a-private-repo-credential--the-constraints-not-the-plan)
@@ -1013,69 +1013,6 @@ comes within a few seconds of its message closes this. Polling is not removed: i
 fallback that makes the event path safe to have.
 ---
 
-### 43. A flattened dispatch loses its fields — the connection for the fix exists, the command does not
-**BLOCKED — OWNER ACTION (off-repo).** The command exists — `/dispatch` was built
-2026-09-15 and its four suites are green. Remainder is entirely Slack app configuration,
-which lives in no repository: Socket Mode on, an app-level token with `connections:write`
-in `.env` as `SLACK_APP_TOKEN`, the `/dispatch` command registered, Interactivity on, the
-app reinstalled, then `docker compose up -d --force-recreate bridge`. Remainder for a
-branch: none.
-**Filed 2026-09-14** (derived: `git log -S'A flattened dispatch loses its fields' --reverse -- WORK-TODO.md` -> `3dacba8`).
-Note this is the P1 `### 43.`; the P2 item that briefly shared the number was filed `d5b0c13`
-and is closed and purged.
-**Source:** three tasks on 2026-09-14 that ran with no repository and the default turn
-budget, worked for ten to fifteen minutes each, and failed.
-**Problem:** a dispatch is a Slack **message** whose first lines carry `TASK:`/`REPO:`/
-`BRANCH:`/`TURNS:`/`INSTRUCTIONS:`. Slack flattens some pasted multi-line input onto one
-line; the labels are then no longer at the start of a line, `REPO:` absorbs the rest of the
-message, and the task clones nothing. `lib/task-parser.js` is not at fault — `FIELD_LABELS`
-are uppercase and line-anchored by design, and refusing a non-canonical label rather than
-silently downgrading the task is the correct behaviour. The loss happens in the
-**transport**, before the parser sees anything, and no parser change can recover a field
-the transport merged away.
-**What already exists (2026-09-14):** `lib/slack-socket.js` — an additive Socket Mode
-connection carrying slash commands, started after the poll loop is armed and never awaited,
-with `SLACK_APP_TOKEN` documented and its absence handled as a normal state. It registers
-**no command**; the seam is marked `THE COMMAND SEAM` in that file.
-**Fix:** register a `/task` slash command (no Request URL needed in Socket Mode), attach
-`onSlashCommand`, and open a modal with **separate** inputs for task / repo / branch /
-turns / instructions. Five inputs cannot be flattened into one. On submission, build the
-message the way `parseTask` reads it back — that generator→parser round trip is already
-pinned in `tests/integration.test.js` and the new generator belongs in that pin — and reuse
-`lib/git-identifiers.js`, `isUserAuthorized` and `lib/bridge-state.js` dedup rather than
-re-deriving them. Step 6 of `docs/WIRING-AND-SEAMS.md` section 7 names the one open design
-decision: post the assembled message to `#claude-bridge` and let `poll()` take it (one
-intake path, one dedup owner, up to `POLL_INTERVAL_MS` of latency) versus calling
-`processTask` directly (faster, second intake path).
-**Blocked on an owner action the repo cannot take:** Socket Mode enabled in the Slack app,
-an app-level token with `connections:write`, and `SLACK_APP_TOKEN` in `.env` (which needs
-`docker compose up -d --force-recreate bridge`, not `restart`). Until then the connection
-reports itself unconfigured on every boot and nothing else happens.
-**Risk:** Low to the running bridge — the poll loop is not touched either way.
-
-**Amended 2026-09-15 — the command exists; this status was stale.** `/dispatch` was built
-on 2026-09-15 as three modules — `lib/dispatch-command.js` (handlers, ack ordering,
-authorisation), `lib/dispatch-modal.js` (the five-input modal) and `lib/dispatch-message.js`
-(the generator and its `assertRoundTrip`) — and the generator→parser round trip is pinned in
-`tests/integration.test.js`. The name is `/dispatch`, not the `/task` proposed above. Step
-6's open design decision was **decided**: it posts to `#claude-bridge` and `poll()` takes
-it, one intake path and one dedup owner. Routing to the *invoking* channel instead is now
-its own item, **#46**, with the two dependencies it turns out to have. What remains here is
-only the owner action below.
-**Regenerate:** `ls lib/dispatch-*.js && npx jest tests/dispatch-message.test.js tests/dispatch-modal.test.js tests/dispatch-command.test.js tests/dispatch-failure-paths.test.js`
-
-**Re-checked 2026-11-07 — two of the owner steps are now observed done.** The owner-pasted boot logs of
-2026-11-01 (`6e92313`) and 2026-11-02 (`c7aacfa`) both end with `[slack-socket] Socket Mode started (commands
-only; the poll loop is unchanged).`, which `lib/slack-socket.js` prints only after a handshake with a
-well-shaped `SLACK_APP_TOKEN`. So Socket Mode is on and the app-level token is in `.env`. **Not observed:**
-the `/dispatch` registration, Interactivity, and the reinstall. A Slack search on 2026-11-07 for `dispatch`
-found no message posted by the form, so there is no evidence the command has ever been used. Close on one
-`/dispatch` submission that lands in `#claude-bridge` and runs.
-
-**Priority:** P1 | **Effort:** Medium | **Status:** open ONLY on the owner action — connection landed 2026-09-14, command built 2026-09-15; Socket Mode, the app-level token, the `/dispatch` registration and Interactivity are still owner-side (CLAUDE.md, "ACTION REQUIRED on the Slack app")
-
----
-
 ## P2 — Real gaps, no risk to the running process
 
 ### 68. The bridge image serves node only, for an estate that is one-third python — and it is not a config edit
@@ -1338,120 +1275,6 @@ repo's tests are never run by the bridge; and the repo is unreachable anyway (#5
 **Remaining:** items 4-5 (name the pins, a real python dispatch).
 ---
 
-### 27. A task has write access to the entire live deployment, including every credential — recorded, undecided
-**BLOCKED — OWNER DECISION.** The shapes are written out against the captured compose
-(`docs/CONFIG-SURFACE-AND-REBUILD.md` Step 7.7) and the cheap ones are commented into
-`docker-compose.example.yml`. **Accepting the risk explicitly is a valid outcome and closes
-this item.** Until a shape is chosen there is nothing for a branch to build.
-**Filed 2026-09-14,** from the deployment-topology capture
-([`docs/CONFIG-SURFACE-AND-REBUILD.md`](docs/CONFIG-SURFACE-AND-REBUILD.md) → Step 0,
-consequence 3, which carries the full list).
-
-**Not a new exposure and not a regression** — this has been true since the container was
-built. It is filed because it was the blast radius of every task this system runs and it
-was written down nowhere, so no one was weighing it when deciding what a task may do.
-
-**The asymmetry — CORRECTED 2026-09-20, see #75.** `/repo` (SqTools — PRODUCTION, money
-and customer PII) is mounted read-only. That is a real containment boundary against
-*writes* and the reason a bridge-side compromise, a prompt injection, or a plainly wrong
-task cannot **damage** that system. **It must never be made read-write.** What the
-sentence above originally implied and does not follow from `:ro` is that the tree is out
-of reach: **`:ro` does not stop a read**, and the SqTools tree carries its own `.env` and
-deploy key. The read direction is filed separately as **#75**; this item stays about the
-write access to `/bridge`. `/bridge` has no equivalent: it is read-write, tasks run through the
-Claude Code CLI with `--dangerously-skip-permissions` (a shell) as the mount's owner
-(`uid 1000:100`), so a task can write `/bridge/.env` (the Slack token, the Gemini key, the
-Google OAuth trio and refresh token, the Square access token, the httpSMS key),
-`/bridge/.deploy_key`, `/bridge/docker-compose.yml` (including the `:ro` flag on `/repo`),
-`/bridge/agents/agents.json`, `/bridge/CLAUDE.md`, `/bridge/COMMANDMENTS.md`,
-`/bridge/.git` and `/bridge/.claude-home/` (the CLI's live OAuth credential).
-
-**What exists today is an authorisation boundary and a convention, not containment:**
-`ALLOWED_USER_IDS` on who may submit a task, the approval queue for anything
-auto-generated, the turn cap and `TASK_TIMEOUT_MS`, branch protection on `main`, and the
-executor-contract rule that work happens in a scratch clone. The first group decides *who*
-may start a task; none of it constrains what a started task can reach.
-
-**Stated where both audiences look (done 2026-09-14):** `docs/EXECUTOR-CONTRACT.md` §7
-now says plainly that an executor is not sandboxed out of `/bridge`, only asked to stay
-out, and lists what is writable; Step 0 consequence 3 carries the reviewer-facing version
-and the reason the approval queue is load-bearing rather than procedural.
-
-**Open — the owner's decision, not this file's.** Narrowing it is a deployment change and
-the compose file belongs to no repository today (item #4b, Step 6). The shapes, unranked:
-run tasks as a second uid that does not own the deploy directory; mount `/bridge`
-read-only with a writable sub-path for state and `WORK_DIR` (interacts with item #25);
-run tasks in a child container. Each costs something and one of them may be the right
-answer; **accepting the risk explicitly is also a valid outcome** and is better than the
-current state, which is that it was never considered.
-
-**Regenerate** (on the NAS — not reachable from a checkout):
-```bash
-grep -n "volumes\|user\|working_dir" -A 3 /share/CACHEDEV1_DATA/jt-agent/docker-compose.yml
-docker exec -u 1000:100 jt-agent sh -c 'ls -la /bridge/.env /bridge/.deploy_key; touch /repo/.wtest 2>&1'
-```
-The second confirms both halves at once: readable/writable on the left, permission denied
-on the right.
-
-**The shapes are now written out, 2026-09-15**, so the decision is a review rather than a
-design exercise: `docs/CONFIG-SURFACE-AND-REBUILD.md` → Step 7.7 tables each one against
-the captured compose with its verification and its honest cost, and
-`docker-compose.example.yml` carries the cheap ones as **commented** blocks with a
-`docker inspect` check each — log limits, `mem_limit`/`cpus`/`pids_limit`,
-`no-new-privileges` + `cap_drop: ALL`. **None has been tested against the live bridge.**
-Those three bound the damage; they do not close this item. The two shapes that would —
-read-only `/bridge` with a writable sub-path, and a second uid or child container for task
-execution — are recorded there as explicitly **not** one-line changes: the start command
-runs `npm ci` into `/bridge/node_modules` and installs the CLI into `/bridge/.npm-global`,
-so a read-only mount needs those and `WORK_DIR` moved first, which interacts with #25.
-
-**The children that inherit every credential, recorded 2026-10-02.** Four sites pass the
-whole process environment — the Slack token, the Gemini key, the Google OAuth trio, the
-Square token, the httpSMS key — to a child that runs branch-influenced code:
-
-| Site | Child |
-|---|---|
-| `lib/dependency-install.js:175` | the scratch clone's `npm ci`/`npm install` (scripts off since 2026-10-02, so no third-party code runs *at install*) or `python3 -m pip` |
-| `lib/llm-adapter-claude.js:87` | the Claude CLI with `--dangerously-skip-permissions`, `cwd` = the clone |
-| `lib/update-verifier.js:165` | the smoke suite (auto-update; not started, #17) |
-| `lib/clone-lifecycle.js:249` | `git` in the clone |
-
-Regenerate: `grep -rnE "env:\s*\{?\s*\.\.\.process\.env|env:\s*process\.env" --include=*.js . | grep -v node_modules | grep -v '/tests/'`.
-That grep is a floor, not the set: a `spawn`/`spawnSync`/`execFileSync` with **no** `env`
-option inherits the whole environment too, and there are 14 child-process call sites
-(`grep -rnE "\b(spawn|spawnSync|execFileSync|execFile)\(" --include=*.js . | grep -v node_modules | grep -v '/tests/' | wc -l`).
-Trimming any of them is this item's decision, not a side change — and trimming alone buys
-little while the same process can read `/bridge/.env` from disk.
-
-**2026-12-06 (close sweep), one more consequence recorded here rather than filed.** The
-security agent's 2026-11-26 audit (`#sqtools-alerts`, 01:00, MEDIUM) points out that the #81
-bot-task ledger, `$WORK_DIR/bot-task-posts.json`, is a plain file the full-tool agents
-(bridge, code-bridge, code-sqtools, `--dangerously-skip-permissions`) can write, so a prompt
-injection inside one of those runs could add a `{channel, ts}` entry and make a relayed message
-run as a task. That is this item's class (a task can write the deployment's state), not a new
-defect in #81: the same runs can already write `.env`. Whichever shape is chosen here should
-take the ledger out of their reach too (or sign entries with a key they cannot read).
-
-**Priority:** P2 | **Effort:** Low to accept and record; Medium to narrow.
-**Risk:** Changing it is Medium — every narrowing shape can break task execution or the
-push path; none of it should be attempted without a way to verify the bridge still runs.
-
-**2026-12-08 — decided.** Owner, asked what the risk is: "add the hardening, before we
-proceed". `no-new-privileges`, `cap_drop: ALL`, `mem_limit: 4g` and `pids_limit: 1024` are now
-live keys in `docker-compose.example.yml` (no capability is added back: the container runs as
-`1000:100`, which holds none), with the box steps in `docs/CONFIG-SURFACE-AND-REBUILD.md` →
-Step 7.7 and `tests/compose-hardening.test.js` pinning them. **The remaining exposure is
-accepted for now:** a task can still read and write `/bridge`, its `.env`, the deploy key and
-the bot-task ledger. **The real fix, tasks as a second uid or in a child container, rides with
-#57**, because both come down to which keys a task can reach.
-**Closes when** the four keys are seen on the box: `docker inspect -f '{{.HostConfig.SecurityOpt}}
-{{.HostConfig.CapDrop}} {{.HostConfig.Memory}} {{.HostConfig.PidsLimit}}' jt-agent` prints
-`[no-new-privileges:true] [ALL] 4294967296 1024` and a real `TASK:` has run after it.
-
-**Status:** decided 2026-12-08 (cheap hardening, rest accepted); closes on the box check above
-
----
-
 ### 10. Split the god-files that break the repo's own 300-line rule
 **Filed 2026-09-13** (derived: `20dc049`).
 **Problem:** The repo enforces a 300-line-per-file rule (`lib/validate.js`, `MAX_LINES = 300`)
@@ -1649,7 +1472,7 @@ sources are byte-identical to the original, and `tests/integration.test.js` now 
 `lib/llm-fallback.js` for the `runWithFallback` wiring and asserts the facade exports that same
 function. Who is on the fallback chain (WIRING-AND-SEAMS §4) is unchanged. **The suite did not
 move with it**: `tests/llm-runner.test.js` (1864) tests the module through the facade and passes
-unchanged, so cutting it is Wave T's question, which waits on #44. `lib/integrations/holidays.js`
+unchanged, so cutting it is Wave T's question, which waited on #44 (#44 closed; the suite was split 2026-11-07, one per module). `lib/integrations/holidays.js`
 differs in one way: **`parseDate`/`formatDate` did not go to `lib/time-format.js`.** They read
 and write the process-local date, and every helper there names its zone, so moving them means
 choosing a zone, which is a behaviour change. They moved unchanged to `local-date.js`, and #76
@@ -1972,6 +1795,8 @@ box (today the only HIGH caller is the ACTION REQUIRED line a task prints).
 ### 57. Before the bridge is given a private-repo credential — the constraints, not the plan
 
 **Filed 2026-09-20** (this working session; no prior heading — `git log -S'Before the bridge is given a private-repo credential' -- WORK-TODO.md` returns only the commit that adds this item).
+
+**2026-12-08: #27 closed into this item.** The owner accepted the rest of #27's risk; the real fix, running a task as a second uid or in a child container so it cannot read the deploy tree's `.env` and keys, is built with this item, because both come down to which keys a task can reach.
 
 **Priority:** P2 | **Effort:** design record now; the work is gated on a decision that has not been taken | **Status:** OPEN — owner decided 2026-12-06 (any assigned repo); design recorded at the end, awaiting approval; no key exists
 
