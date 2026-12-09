@@ -227,7 +227,7 @@ selfDeploy.start().then((r) => {
 
 startBackgroundWatches({
   bootCommit: BOOT_COMMIT, repoRoot: repoHistory.REPO_ROOT, postToOps,
-  bridgeChannel: BRIDGE_CHANNEL, workDir: WORK_DIR,
+  bridgeChannel: BRIDGE_CHANNEL, workDir: WORK_DIR, slack, ownerId: ALLOWED_USER_IDS[0],
 });
 console.log(`  Allowed:  ${ALLOWED_USER_IDS.join(', ')}`);
 console.log(`  Channels: ${channelsToPoll.length} (${channelsToPoll.map(c => c.agentId).join(', ')})`);
