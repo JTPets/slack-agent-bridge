@@ -92,6 +92,8 @@ grep -E '^### [0-9]+[a-z]?\. ' WORK-TODO.md | sed 's/^### //'
 grep -oE '^### [0-9]+[a-z]?\.' WORK-TODO.md | sort | uniq -d
 ```
 
+On **2026-12-27** filing **#98** (every place the bridge acts on unchecked text, list only) those print **18** open items — **3** P1, **12** P2, **3** P3 — and no duplicate ID.
+
 On **2026-12-09** filing **#96** (one owner inbox; phase 1 built) those print **17** open items — **3** P1, **11** P2, **3** P3 — and no duplicate ID.
 
 On **2026-12-09** filing **#97** (what the 2026-12-09 security-review fixes left open) those print **16** open items — **3** P1, **10** P2, **3** P3 — and no duplicate ID.
@@ -673,7 +675,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#42** — [Every backup this system has lives on the box it backs up, and their liveness is checked by nothing](#42-every-backup-this-system-has-lives-on-the-box-it-backs-up-and-their-liveness-is-checked-by-nothing)
 - **#4** — [Replace HTTP polling with Slack Socket Mode (event triggers)](#4-replace-http-polling-with-slack-socket-mode-event-triggers)
 
-**P2 — real gaps, no risk to the running process** (11)
+**P2 — real gaps, no risk to the running process** (12)
 
 - **#96** — [One owner inbox: everything that needs the owner in one place, formulated by the bots and cross-checked by another agent](#96-one-owner-inbox-everything-that-needs-the-owner-in-one-place-formulated-by-the-bots-and-cross-checked-by-another-agent)
 - **#68** — [The bridge image serves node only, for an estate that is one-third python — and it is not a config edit](#68-the-bridge-image-serves-node-only-for-an-estate-that-is-one-third-python--and-it-is-not-a-config-edit)
@@ -686,6 +688,7 @@ work behind an owner's name, which is the opposite of the point.
 - **#88** — [The secretary cannot tell the owner's important mail from the junk, and finds him no way out of it](#88-the-secretary-cannot-tell-the-owners-important-mail-from-the-junk-and-finds-him-no-way-out-of-it)
 - **#93** — [SqTools alerts: the typed id is ambiguous, daily reports arrive as Unrecognised, and two of the owner's asks are still unbuilt](#93-sqtools-alerts-the-typed-id-is-ambiguous-daily-reports-arrive-as-unrecognised-and-two-of-the-owners-asks-are-still-unbuilt)
 - **#97** — [Nightly security review 2026-12-09: what the fix branch did not close, and why](#97-nightly-security-review-2026-12-09-what-the-fix-branch-did-not-close-and-why)
+- **#98** — [Text the bridge acts on without a shape check: the full list, before a validation gate is chosen](#98-text-the-bridge-acts-on-without-a-shape-check-the-full-list-before-a-validation-gate-is-chosen)
 
 **P3 — nice to have / uncertain ROI** (3)
 
@@ -2259,6 +2262,100 @@ The compose finding (LOW) was already met: the box showed uid 1000, CapEff 0, No
   control is that the owner approves each sender. Accepted, not a defect.
 - **#27's accepted exposure** (a task can reach the live deployment) stays on #57, where its
   fix was moved on 2026-12-08.
+
+### 98. Text the bridge acts on without a shape check: the full list, before a validation gate is chosen
+**Filed 2026-12-27,** at `de62948`, from the owner's ask (through his own agent, allowed by him):
+"list every place in the bridge that acts on unchecked text". **List only: nothing here is
+built.** The owner's idea is one validation gate (Pydantic-style; the bridge is Node, so Zod or
+a hand-written schema module is a suggestion, not a decision). Read for this item: every
+`lib/` site where model output, Slack text, email or a state file decides what the bridge does.
+Line numbers are at `de62948`.
+
+**The Dec 11 false alarm is one of these, confirmed in code.** `lib/task-followups.js:85` runs
+`/\[([a-f0-9]{7,40})\]|commit\s+([a-f0-9]{7,40})/i` over a finished task's whole output and
+stamps the first match on the `task_completed` bulletin as `commitHash`, with
+`branch: task.branch || 'main'` (`:90`). The secretary's no-repo briefing quoted SqTools hashes
+from alert emails (`ee1ecf1`, `90ef8eb`; neither exists in this repo), so her bulletins read as
+"a commit on main". The fix that stops it for no-repo tasks is written but **not on main**:
+`claude/project-thread-w5iaxa` `50bba25` (`git merge-base --is-ancestor 50bba25 origin/main`
+fails). Even merged, a repo task's hash still comes from its prose, not from git: the clone's
+real head is already recorded by `lib/task-work.js` `describeWork`.
+
+**A. Agent output the bridge acts on (agent to action).** The model's text decides a record or
+a next step, with at most a regex in between.
+1. **`commitHash` and `branch` on the completion bulletin**, above. Fix shape: take them from
+   `describeWork`, never from output.
+2. **`ACTION REQUIRED:` in any task output** (`lib/owner-tasks.js:39`, case-insensitive, first
+   match, called from `lib/task-followups.js:126`) becomes an owner checklist entry and a HIGH
+   notice, which the secretary then turns into up to 3 proposed tasks (`lib/high-digest.js`). A
+   briefing that quotes an email saying "action required: ..." files it as the owner's task.
+3. **Security findings** (`lib/security-findings.js:47`): one regex per line of the model's
+   review; `file`, `issue` and `fix` are interpolated unvalidated into a `TASK:` message
+   (`:139-163`) that is queued for approval and, once approved, runs with the full tool set. The
+   review reads diffs anyone with a PR can write. Not round-tripped through `parseTask` before
+   queueing (the `/dispatch` form's `assertRoundTrip` is the model to copy).
+4. **Bulletins fan out as bot `ASK:` messages** (`lib/bulletin-watcher.js:112`, `:171`): the
+   summary is the poster's `description` (model or email text, cut to 150 chars) and the poll
+   loop answers a bot `ASK:` with a model (`lib/poll-sweep.js:55-56`). One agent's text becomes
+   another agent's question; that is the Dec 10 bulletin noise.
+5. **Bulletin payloads in every agent's prompt** (`lib/bulletin-board-format.js:93`, every
+   scalar field up to 200 chars), and the retro's `highlights` (`lib/watercooler.js:227`) in
+   story-bot's. Model text reaches other models with no untrusted-block wrapping.
+6. **Partly checked:** the decomposer's JSON (`lib/decomposition-prompt.js:68`) checks only
+   `shouldDecompose` and that `subtasks` is a non-empty array; each subtask is then
+   `parseTask`-ed before it is queued (`lib/task-split.js:97`), so REPO/BRANCH are validated but
+   the other fields are not. The secretary's proposals (`lib/high-digest.js:69`) check two string
+   fields and are then composed by `lib/dispatch-message.js` (validated). `REMEMBER?` lines
+   (`lib/memory-capture.js:36`) and social drafts (`lib/social-drafts.js:81`) need a person's
+   button press before anything is written or published.
+7. **Test summaries printed by the code under test** decide Phase 3 and the update gate
+   (`lib/test-verdict.js:194`): a branch can print a passing jest summary and exit 0. Inherent
+   to running a branch's own tests; stated so a gate design does not count it as covered.
+
+**B. Slack text into the bridge (Slack to agent).**
+8. **`TURNS:` is clamped and a non-number is ignored, silently** (`lib/task-fields.js:125`):
+   `TURNS: 1000` runs at 100, `TURNS: 50abc` at 50, `TURNS: lots` at the default, with no error.
+   The `/dispatch` form refuses all three, so the two paths disagree.
+9. **`create channel` sanitises instead of refusing** (`lib/slack-channel-names.js:28`): invalid
+   characters are stripped, so the channel made can differ from the one typed.
+10. **Already checked, and the model for the rest:** `REPO:`, `BRANCH:`, `SKILL:`
+    (`lib/git-identifiers.js`, `lib/task-fields.js`), unclaimed body lines and lowercase labels
+    (`lib/task-message.js`), the `/dispatch` form (`lib/dispatch-message.js`, round-trip
+    asserted), `ack`/`sender`/`approve`/`activate ... done` ids (looked up, refused when absent),
+    `create` and `provider` fields, `remember` (owner-only, refuses secrets), and every button
+    press (allowlist, then a stored record by id). Staff `assign` is a regex whose name is a bare
+    `\w+` (`lib/staff-tasks-commands.js:52`).
+
+**C. Outside text posted to Slack or into a prompt.**
+11. **A model's reply is posted as Slack markup** (`lib/conversation-answer.js:93`, and the task
+    result's output): only secrets are redacted (`lib/slack-web.js`), so an email the model
+    quotes can carry `<!channel>` or a disguised `<url|text>` link into a post. Escaping is used
+    in 9 files, one of them the helper itself (`grep -rln "escapeSlackText\|quoteForSlack" lib bots`), not here.
+12. **The inbox check posts subjects and senders raw** (`lib/email-check-report.js:129`): the
+    email sanitiser escapes `` ` $ { } `` only (`lib/integrations/email-content-sanitize.js:20`),
+    not `< > &`. SqTools alert subjects are escaped (#97); these are not.
+13. **Senders are trusted by the From line** for the generic rules
+    (`lib/integrations/email-categorizer-rules.js:150`) and SqTools alerts
+    (`lib/sqtools-alerts.js:84`; the latter is already on #97, waiting on one real
+    Authentication-Results header). `lib/mail-auth.js` is used only by Remember emails.
+14. **Prompt-injection screening of email is a pattern list** (`lib/integrations/email-injection-patterns.js`):
+    a detector, not a schema; it marks text, it does not decide what the text may do.
+
+**D. State files read back with no shape check.** `JSON.parse` appears at 64 production sites
+(`grep -rn "JSON.parse" --include=*.js lib bots memory scripts *.js | grep -v tests/ | wc -l`).
+Most are tolerant loads of the bridge's own files, which is the boring reading; three are written
+or edited by something other than the bridge: `agents/email-monitor/memory/rules.json` (owner),
+the `scripts/ask-owner.js` question file (the model, via its shell, read by
+`lib/task-question.js:39`), and the Claude CLI's stream-json (`lib/claude-stream-watch.js`).
+Agent definitions are already checked (`lib/agent-frontmatter.js` throws on anything outside its
+subset).
+
+**What a gate would change.** Items 1-5, 8 and 11-12 are where a schema (or a refusal) would
+change behaviour; 6, 7, 9, 10, 13 and 14 are context for its design. A shared module would
+follow the repo's rule that a rejection is generated from the same rule list
+(`lib/git-identifiers.js` `describeCharset`). Zod would be a new production dependency: owner's
+call. **Done when:** each of items 1-5, 8, 11 and 12 is either checked by the gate with a test
+that fails on the old code, or closed by an owner decision recorded here.
 
 ## P3 — Nice to have / uncertain ROI
 
